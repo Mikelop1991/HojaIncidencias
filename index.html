@@ -589,7 +589,7 @@ function aplicarRespuestas(paquete,res){
     const it=paquete[i],r=res[i];
     if(!r||typeof r.ok!=='boolean'){completo=false;continue}
     if(!r.ok&&(/^OCUPADO/i.test(r.error||'')||/tiempo de espera|timed? ?out|bloqueo/i.test(r.error||''))){completo=false;continue}
-    if(!r.ok&&!archivarRechazo(it,r)){completo=false;continue}
+    if(!r.ok&&!archivarRechazo(it,r)){falloCola=true;completo=false;continue}
     const nueva=S.cola.filter(x=>x!==it);
     if(!store.setJ('inc_cola_'+S.codigo,nueva)){falloCola=true;completo=false;continue}
     S.cola=nueva;falloCola=false;
@@ -660,7 +660,7 @@ function mostrarApp() {
 async function entrar(codigo, silencioso) {
   const btn = $('#entrar');
   if(btn.disabled||enviando)return;
-  S.user=null;S.datos={};S.mis={};S.resumen=null;S.sinLote=false;falloCola=false;
+  S.user=null;S.datos={};S.mis={};S.resumen=null;S.aseDatos={};S.antiguo=false;S.sinLote=false;falloCola=false;
   btn.disabled = true; $('#loginErr').textContent = '';
   S.codigo = codigo.trim().toUpperCase();
   S.mes = store.get('inc_mes'); S.grupo = store.get('inc_grupo');
@@ -964,9 +964,9 @@ function avisoCierre(d) {
 }
 function avisoPendientes(d) {
   if (d.cerrado) return '';
-  const n = (d.monitores || []).filter(m => m.estado === 'pendiente' || m.estado === 'error').length;
+  const n = (d.monitores || []).filter(m => m.estado !== 'guardado').length;
   if (!n) return '';
-  const hoy = new Date(), mesHoy = hoy.getMonth() + 1, esteMes = mesHoy === d.mesNum;
+  const hoy = new Date(), mesHoy = hoy.getMonth() + 1, esteMes = mesHoy === d.mesNum && d.anio===hoy.getFullYear();
   const pasado = !esteMes && (d.anio < hoy.getFullYear() || (d.anio === hoy.getFullYear() && d.mesNum < mesHoy));
   const finMes = esteMes && hoy.getDate() >= new Date(d.anio, d.mesNum, 0).getDate() - 6;
   if (!pasado && !finMes) return '';
@@ -1130,10 +1130,12 @@ function paso(f, et, sub) {
     <div class="paso"><button data-paso="${f}" data-delta="-1" ${dis} aria-label="Restar">−</button><output>${S.ficha.v[f]||0}</output><button data-paso="${f}" data-delta="1" ${dis} aria-label="Sumar">+</button></div></div>`;
 }
 function fmt(v){ return v===null||v===undefined||v==='' ? '' : String(v).replace('.',','); }
-function aNum(v){ if (v===null||v===undefined||v==='') return null; const n = parseFloat(String(v).replace(',','.')); return isNaN(n)?null:n; }
+function aNum(v){ if(v===null||v===undefined||String(v).trim()==='')return null;const t=String(v).trim().replace(',','.');return /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(t)&&Number.isFinite(Number(t))?Number(t):null; }
+function validarImportes(km,peajes){return [km,peajes].every(v=>v==null||String(v).trim()===''||(aNum(v)!==null&&aNum(v)>=0))}
 
 $('#guardar').onclick = () => {
-  const F = S.ficha, v = F.v, dm = S.datosMes, m = F.m;
+  const F = S.ficha, dm = S.datosMes;if(!F||bloq(dm))return;const v=F.v,m=F.m;
+  if(!validarImportes(v.km,v.peajes)){toast('Comprueba kilómetros y peajes: deben ser números no negativos.',true);return;}
   const dias = [...F.sel].sort((a,b)=>a-b);
   const conteo = [0,0,0,0,0]; dias.forEach(d => { const w = new Date(dm.anio, dm.mesNum-1, d).getDay(); if (w>=1&&w<=5) conteo[w-1]++; });
   const params = { mes:dm.mes, grupo:dm.grupo, key:m.key, dias,
@@ -1237,6 +1239,7 @@ function pintarMisDatos(d) {
   });
   const g = $('#mGuardar');
   if (g) g.onclick = () => {
+    if(!validarImportes($('#mKm').value,$('#mPeajes').value)){toast('Comprueba kilómetros y peajes: deben ser números no negativos.',true);return;}
     const params = { mes:S.mes, responsable:d.responsable, km:aNum($('#mKm').value), partidos:v.partidos||null, sust:v.sust||null, peajes:aNum($('#mPeajes').value), obs:$('#mObs').value };
     S.mis[S.mes + '|' + d.responsable] = Object.assign({}, d, params, { _fresco: Date.now() });
     S.cola = S.cola.filter(x => !(x.action === 'guardarMisDatos' && x.params.mes === params.mes && x.params.responsable === params.responsable));
@@ -1464,7 +1467,7 @@ function recordatoriosAdmin() {
   const filas = cs.map(c => {
     let pend = 0, tot = 0;
     c.grupos.forEach(g => { const k = Object.keys(d.grupos).find(x => nrm(x) === nrm(g)); const l = d.grupos[k] || [];
-      tot += l.length; pend += l.filter(m => m.estado === 'pendiente' || m.estado === 'error').length; });
+      tot += l.length; pend += l.filter(m => m.estado !== 'guardado').length; });
     let tel = c.telefono || ''; if (tel && !tel.startsWith('+') && tel.length === 9) tel = '34' + tel; tel = tel.replace('+','');
     const nombre = c.persona.split(' ')[0];
     const msg = `Hola ${nombre} 👋 Te quedan ${pend} monitor${pend>1?'es':''} por revisar de ${mes} en la app de incidencias. Si no tienen incidencias, puedes confirmarlos con ✓ en un momento: ${url}?c=${encodeURIComponent(c.codigo)} ¡Gracias!`;
