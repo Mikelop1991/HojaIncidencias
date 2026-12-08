@@ -564,13 +564,33 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 /* ---------- almacenamiento (puede fallar en algunos navegadores) */
 const store = {
   get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } },
-  set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} },
+  set(k,v){ try{ localStorage.setItem(k,v); return true }catch(e){ return false } },
   del(k){ try{ localStorage.removeItem(k) }catch(e){} },
   getJ(k){ try{ return JSON.parse(this.get(k)) }catch(e){ return null } },
-  setJ(k,v){ this.set(k, JSON.stringify(v)); }
+  setJ(k,v){ try{return this.set(k, JSON.stringify(v))}catch(e){return false} }
 };
 function guardarCache(){ if (S.codigo) store.setJ('inc_cache_'+S.codigo, { user:S.user, datos:S.datos, mis:S.mis }); }
-function guardarCola(){ if (S.codigo) store.setJ('inc_cola_'+S.codigo, S.cola); if (typeof estadoConexion === 'function') estadoConexion(); }
+let falloCola=false;
+function guardarCola(){ falloCola=!!S.codigo&&!store.setJ('inc_cola_'+S.codigo,S.cola); if(typeof estadoConexion==='function')estadoConexion(); return !falloCola; }
+function mismaOperacion(a,b){return a.action===b.action&&a.params.mes===b.params.mes&&(a.action==='guardarMonitor'?a.params.grupo===b.params.grupo&&a.params.key===b.params.key:a.params.responsable===b.params.responsable)}
+function rechazadosLocales(){return S.codigo?(store.getJ('inc_rechazos_'+S.codigo)||[]):[]}
+function archivarRechazo(it,r){const prev=rechazadosLocales();return store.setJ('inc_rechazos_'+S.codigo,[...prev,{fecha:new Date().toISOString(),operacion:it,error:String(r.error||'Error al guardar')}])}
+function aplicarRespuestas(paquete,res){
+  if(!Array.isArray(res))return false;
+  let completo=true;
+  for(let i=0;i<paquete.length;i++){
+    const it=paquete[i],r=res[i];
+    if(!r||typeof r.ok!=='boolean'){completo=false;continue}
+    if(!r.ok&&(/^OCUPADO/i.test(r.error||'')||/tiempo de espera|timed? ?out|bloqueo/i.test(r.error||''))){completo=false;continue}
+    if(!r.ok&&!archivarRechazo(it,r)){completo=false;continue}
+    const nueva=S.cola.filter(x=>x!==it);
+    if(!store.setJ('inc_cola_'+S.codigo,nueva)){falloCola=true;completo=false;continue}
+    S.cola=nueva;falloCola=false;
+    if(!S.cola.some(x=>mismaOperacion(x,it)))actualizarEstado(it,r.ok?'guardado':'error',r.data&&r.data.actualizado);
+    if(!r.ok)toast(r.error||'Error al guardar',true);
+  }
+  estadoConexion();return completo;
+}
 
 /* ---------- llamada a la API: google.script.run si estamos dentro de Apps Script, fetch si no */
 function api(action, params = {}) {
@@ -699,8 +719,10 @@ function estadoConexion() {
   const b = $('#conexion'); if (!b) return;
   const n = S.cola.length;
   let cls = '', txt = 'Conectando…';
-  if (sinRed) { cls = 'mal'; txt = n ? `Sin conexión · ${n} pendiente${n>1?'s':''}` : 'Sin conexión'; }
+  if(falloCola){cls='mal';txt='Error de almacenamiento · no cierres la app';}
+  else if (sinRed) { cls = 'mal'; txt = n ? `Sin conexión · ${n} pendiente${n>1?'s':''}` : 'Sin conexión'; }
   else if (n) { cls = 'envia'; txt = `Enviando ${n} cambio${n>1?'s':''}…`; }
+  else if(rechazadosLocales().length){cls='mal';txt='Revisar envíos rechazados';}
   else if (ultimaOk) { cls = 'ok'; txt = 'Conectado al Excel'; }
   b.className = 'conex ' + cls; b.querySelector('span').textContent = txt;
 }
@@ -763,9 +785,9 @@ function iniciales(m){ return ((m.nombre[0]||'') + (m.ap1[0]||'')).toUpperCase()
 function pintarLista() {
   const d = S.datosMes, main = $('#main');
   const grupos = S.user.grupos.length > 1
-    ? `<div class="grupos">${S.user.grupos.map(g => { const l = (S.datos[S.mes] && S.datos[S.mes].grupos[g]) || [], h = l.filter(m => m.estado === 'guardado' || m.estado === 'enviando').length;
+    ? `<div class="grupos">${S.user.grupos.map(g => { const l = (S.datos[S.mes] && S.datos[S.mes].grupos[g]) || [], h = l.filter(m => m.estado === 'guardado').length;
         return `<button class="grupo ${g===S.grupo?'on':''}" data-g="${esc(g)}">${imgMini(g)}${esc(titulo(g))}${l.length ? ` <span class="gcount ${h===l.length?'lleno':''}">${h}/${l.length}</span>` : ''}</button>`; }).join('')}</div>` : '';
-  const total = d.monitores.length, hechos = d.monitores.filter(m => m.estado === 'guardado' || m.estado === 'enviando').length;
+  const total = d.monitores.length, hechos = d.monitores.filter(m => m.estado === 'guardado').length;
   const f = S.filtro.toLowerCase();
   const lista = d.monitores.filter(m => !f || `${m.nombre} ${m.ap1} ${m.ap2}`.toLowerCase().includes(f));
   const rapidos = bloq(d) ? [] : d.monitores.filter(m => m.estado === 'pendiente' && !tieneViajes(m));
@@ -837,7 +859,7 @@ function confirmarSinIncidencias(lista) {
   });
   S._ayudaRapido = true; store.set('inc_ayuda_rapido', '1');
   guardarCola(); guardarCache(); pintarLista();
-  toast(lista.length > 1 ? `${lista.length} monitores confirmados ✓` : 'Confirmado ✓');
+  toast(falloCola?'No se ha podido guardar localmente. No cierres la app.':`${lista.length} pendiente(s) de confirmación del Excel`,falloCola);
   enviarCola();
 }
 
@@ -1094,13 +1116,14 @@ $('#guardar').onclick = () => {
   S.cola.push({ action:'guardarMonitor', params, local: JSON.parse(JSON.stringify(m)) });
   guardarCola(); guardarCache();
   F.sucio = false; cerrarFicha(false); pintarLista();
-  toast('Guardado ✓');
+  toast(falloCola?'No se ha podido guardar localmente. No cierres la app.':'Pendiente de confirmación del Excel',falloCola);
   enviarCola();
 };
 
 let enviando = false;
 async function enviarCola() {
-  if (enviando || !S.cola.length) return;
+  if (enviando || !S.user || !S.cola.length) return;
+  if(falloCola&&!guardarCola()){toast('No se puede guardar la cola. No cierres la aplicación.',true);return;}
   enviando = true;
   try {
     while (S.cola.length) {
@@ -1119,14 +1142,10 @@ async function enviarCola() {
           try { res.push({ ok:true, data: await api(it.action, it.params) }); }
           catch (e2) { if (e2.red) { marcarSinRed(true); break; } res.push({ ok:false, error:e2.message }); }
         }
-        if (res.length < paquete.length) { S.cola.splice(0, res.length); guardarCola(); break; }
+        // Las respuestas parciales se procesan por identidad, no por posición de la cola actual.
       }
-      S.cola.splice(0, paquete.length); guardarCola();
-      paquete.forEach((it, i) => {
-        const r = res[i] || {};
-        if (r.ok) actualizarEstado(it, 'guardado', r.data && r.data.actualizado);
-        else { actualizarEstado(it, 'error'); toast(r.error || 'Error al guardar', true); }
-      });
+      const completo=aplicarRespuestas(paquete,res);
+      if(!completo){if(!falloCola)setTimeout(enviarCola,8000);break}
       marcarSinRed(false);
     }
   } finally { enviando = false; guardarCache(); actualizarAvisos(); }
@@ -1192,7 +1211,7 @@ function pintarMisDatos(d) {
     S.mis[S.mes + '|' + d.responsable] = Object.assign({}, d, params, { _fresco: Date.now() });
     S.cola = S.cola.filter(x => !(x.action === 'guardarMisDatos' && x.params.mes === params.mes && x.params.responsable === params.responsable));
     S.cola.push({ action:'guardarMisDatos', params }); guardarCola(); guardarCache();
-    toast('Guardado ✓'); enviarCola();
+    toast(falloCola?'No se ha podido guardar localmente. No cierres la app.':'Pendiente de confirmación del Excel',falloCola); enviarCola();
   };
 }
 
@@ -1720,7 +1739,7 @@ $('#instalar').onclick = async () => {
   if ($('#instalarBanner').classList.contains('oculto')) toast('Usa el menú del navegador → «Añadir a pantalla de inicio»');
 };
 $('#salir').onclick = () => {
-  if (S.cola.length && !confirm('Hay ' + S.cola.length + ' cambio(s) sin enviar todavía. ¿Cerrar sesión igualmente?')) return;
+  if (S.cola.length || enviando || falloCola || rechazadosLocales().length) {toast('Revisa y resuelve los envíos pendientes o rechazados antes de cerrar sesión.',true);return;}
   store.del('inc_codigo'); store.del('inc_cache_'+S.codigo); store.del('inc_cola_'+S.codigo); location.reload();
 };
 
@@ -1730,7 +1749,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !(window.g
   navigator.serviceWorker.addEventListener('message', e => {
     if (e.data !== 'nueva-version') return;
     const t = $('#toast'); t.innerHTML = 'Hay una versión nueva · <u>Actualizar</u>'; t.className = 'si'; t.style.pointerEvents = 'auto';
-    t.onclick = () => location.reload();
+    t.onclick = () => {if(S.cola.length||enviando||falloCola||S.ficha){toast('Termina y sincroniza los cambios antes de actualizar.',true);return}if(confirm('¿Actualizar la aplicación? Guarda primero cualquier edición abierta.'))location.reload();};
   });
 }
 (function(){
