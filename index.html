@@ -530,7 +530,7 @@ b.verde{color:var(--verde)}
   <div class="temas" role="radiogroup" aria-label="Tema">
     <button data-tema="auto">🌓 Automático</button><button data-tema="claro">☀️ Día</button><button data-tema="oscuro">🌙 Noche</button>
   </div>
-  <button class="btn sec" id="recargar">Actualizar datos</button>
+  <button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
   <button class="btn" id="salir">Cerrar sesión</button>
 </div></div>
@@ -574,7 +574,13 @@ let falloCola=false;
 function guardarCola(){ falloCola=!!S.codigo&&!store.setJ('inc_cola_'+S.codigo,S.cola); if(typeof estadoConexion==='function')estadoConexion(); return !falloCola; }
 function mismaOperacion(a,b){return a.action===b.action&&a.params.mes===b.params.mes&&(a.action==='guardarMonitor'?a.params.grupo===b.params.grupo&&a.params.key===b.params.key:a.params.responsable===b.params.responsable)}
 function rechazadosLocales(){return S.codigo?(store.getJ('inc_rechazos_'+S.codigo)||[]):[]}
-function archivarRechazo(it,r){const prev=rechazadosLocales();return store.setJ('inc_rechazos_'+S.codigo,[...prev,{fecha:new Date().toISOString(),operacion:it,error:String(r.error||'Error al guardar')}])}
+function archivarRechazo(it,r){const prev=rechazadosLocales();const error=String(r.error||'Error al guardar');if(prev.some(x=>JSON.stringify(x.operacion)===JSON.stringify(it)&&x.error===error))return true;return store.setJ('inc_rechazos_'+S.codigo,[...prev,{fecha:new Date().toISOString(),operacion:it,error}])}
+function mostrarEnvios(){
+ const panel=$('#detalleEnvios');panel.hidden=false;panel.replaceChildren();
+ const lista=rechazadosLocales(), p=document.createElement('p');p.textContent=S.cola.length+' en cola · '+lista.length+' rechazados. Comprueba los datos en la hoja antes de descartar o corregir un envío.';panel.append(p);
+ lista.forEach((x,i)=>{const box=document.createElement('div');box.className='tarjeta';const t=document.createElement('p');const q=x.operacion.params;t.textContent=q.mes+' · '+(q.grupo||q.responsable||'')+' · '+(q.key||'Datos propios')+': '+x.error;box.append(t);const b=document.createElement('button');b.type='button';b.className='btn sec';b.textContent='Ver datos del envío';b.onclick=()=>{const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px';pre.textContent=JSON.stringify(q,null,2);box.append(pre);b.disabled=true};box.append(b);const d=document.createElement('button');d.type='button';d.className='btn sec';d.textContent='Marcar como revisado';d.onclick=()=>{if(!confirm('¿Has comprobado o corregido este envío? Se quitará de la lista local, sin modificar la hoja.'))return;const actual=rechazadosLocales();const pos=actual.findIndex(y=>JSON.stringify(y)===JSON.stringify(x));if(pos<0)return;actual.splice(pos,1);if(!store.setJ('inc_rechazos_'+S.codigo,actual)){toast('No se pudo guardar la revisión',true);return}estadoConexion();mostrarEnvios()};box.append(d);panel.append(box)});
+}
+
 function aplicarRespuestas(paquete,res){
   if(!Array.isArray(res))return false;
   let completo=true;
@@ -652,6 +658,8 @@ function mostrarApp() {
 
 async function entrar(codigo, silencioso) {
   const btn = $('#entrar');
+  if(btn.disabled||enviando)return;
+  S.user=null;S.datos={};S.mis={};S.resumen=null;S.sinLote=false;falloCola=false;
   btn.disabled = true; $('#loginErr').textContent = '';
   S.codigo = codigo.trim().toUpperCase();
   S.mes = store.get('inc_mes'); S.grupo = store.get('inc_grupo');
@@ -728,7 +736,8 @@ function estadoConexion() {
 }
 function marcarSinRed(si) { sinRed = !!si; if (!si) ultimaOk = new Date(); estadoConexion(); }
 $('#conexion').onclick = () => {
-  toast(sinRed ? 'Sin conexión con el Excel. Los cambios se guardan en el móvil y se enviarán solos.'
+  if(rechazadosLocales().length){$('#menu').classList.remove('oculto');mostrarEnvios();return;}
+  toast(falloCola?'Error de almacenamiento. No cierres la aplicación.':sinRed ? 'Sin conexión con el Excel. Los cambios se guardan en el móvil y se enviarán solos.'
     : S.cola.length ? 'Enviando cambios al Excel…'
     : ultimaOk ? 'Todo guardado en el Excel ✓ (última comprobación ' + ultimaOk.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}) + ')' : 'Comprobando conexión…');
   enviarCola(); cargar(true);
@@ -1731,6 +1740,7 @@ document.querySelectorAll('.temas button').forEach(b => b.onclick = () => {
   if (S.tab === 'resumen') pintarResumen();
 });
 $('#menu').onclick = e => { if (e.target.id === 'menu') $('#menu').classList.add('oculto'); };
+$('#revisarEnvios').onclick = mostrarEnvios;
 $('#recargar').onclick = () => { $('#menu').classList.add('oculto'); enviarCola(); cargar(true); };
 $('#instalar').onclick = async () => {
   $('#menu').classList.add('oculto');
