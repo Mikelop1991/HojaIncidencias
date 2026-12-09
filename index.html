@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Incidencias">
 <title>Incidencias Escuela 26-27</title>
 <script src="config.js?v=9"></script>
+<script src="js/core-v38.js"></script>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
@@ -735,7 +736,7 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
   </div>
   <div class="menu-label">DATOS Y SINCRONIZACIÓN</div><button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v37</p>
+  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v38</p>
 </div></div>
 
 <div id="toast"></div>
@@ -753,9 +754,11 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
    se aloja fuera de Google (GitHub Pages, Netlify...).
    ============================================================ */
 const API_URL = window.API_URL || '';
+const {tieneViajes,mismaOperacion,estadoRevision,diasHabiles,seleccionInicial,fmt,aNum,validarImportes,agregar,nfA,celdaCopia,crearMetricas,crearLecturas}=window.IncidenciasCore;
+const metricas=crearMetricas(()=>performance.now());
+let consultasReutilizadas=0;
 
 const DIAS_CORTOS = ['L','M','X','J','V'];
-const tieneViajes = m => !!(m.km && m.km.some(x => x > 0)) || (m.fijos||[]).length > 0;
 const VERSION_REQUERIDA = '2026-11-25';   // versión de Code.gs que necesita esta app
 const DIAS_LARGOS = ['Lunes','Martes','Miércoles','Jueves','Viernes'];
 const MESES_NUM = {Octubre:10,Noviembre:11,Diciembre:12,Enero:1,Febrero:2,Marzo:3,Abril:4,Mayo:5,Junio:6};
@@ -775,7 +778,6 @@ const store = {
 function guardarCache(){ if (S.codigo) store.setJ('inc_cache_'+S.codigo, { user:S.user, datos:S.datos, mis:S.mis }); }
 let falloCola=false;
 function guardarCola(){ falloCola=!!S.codigo&&!store.setJ('inc_cola_'+S.codigo,S.cola); if(typeof estadoConexion==='function')estadoConexion(); return !falloCola; }
-function mismaOperacion(a,b){return a.action===b.action&&a.params.mes===b.params.mes&&(a.action==='guardarMonitor'?a.params.grupo===b.params.grupo&&a.params.key===b.params.key:a.params.responsable===b.params.responsable)}
 function rechazadosLocales(){return S.codigo?(store.getJ('inc_rechazos_'+S.codigo)||[]):[]}
 function archivarRechazo(it,r){const prev=rechazadosLocales();const error=String(r.error||'Error al guardar');if(prev.some(x=>JSON.stringify(x.operacion)===JSON.stringify(it)&&x.error===error))return true;return store.setJ('inc_rechazos_'+S.codigo,[...prev,{fecha:new Date().toISOString(),operacion:it,error}])}
 function mostrarEnvios(){
@@ -805,19 +807,11 @@ function aplicarRespuestas(paquete,res){
 }
 
 /* ---------- llamada a la API: google.script.run si estamos dentro de Apps Script, fetch si no */
-const lecturasEnCurso=new Map();
 let revisionDatos=0;
 const marcaLectura=()=>({codigo:S.codigo,revision:revisionDatos});
 const lecturaVigente=m=>m.codigo===S.codigo&&m.revision===revisionDatos;
 function invalidarInformes(){revisionDatos++;if(S.resumen)S.resumen._fresco=0;Object.values(S.aseDatos||{}).forEach(d=>{if(d)d._fresco=0;});}
-function api(action, params = {}) {
-  // Solo lecturas: nunca agrupar guardados ni operaciones de revisión.
-  if(!['mes','resumen','asesoria','misDatos'].includes(action))return apiDirecta(action,params);
-  const clave=JSON.stringify([S.codigo,revisionDatos,action,params]);
-  if(lecturasEnCurso.has(clave))return lecturasEnCurso.get(clave);
-  const p=Promise.resolve(apiDirecta(action,params)).finally(()=>{if(lecturasEnCurso.get(clave)===p)lecturasEnCurso.delete(clave)});
-  lecturasEnCurso.set(clave,p);return p;
-}
+const api=crearLecturas((action,params)=>metricas.medir('API · '+action,()=>apiDirecta(action,params)),()=>[S.codigo,revisionDatos],()=>consultasReutilizadas++);
 function apiDirecta(action, params = {}) {
   const body = Object.assign({ action, codigo: S.codigo }, params);
   const fallo = (m, red) => { m = String(m || ''); const e = new Error(m.replace(/^OCUPADO: /, '')); e.red = !!red; e.ocupado = /^OCUPADO/.test(m); return e; };
@@ -982,7 +976,8 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
 
 /* ======================= LISTA DE MONITORES ======================= */
 /** Pinta lo que haya en el móvil y, si hace falta, lo refresca por detrás. */
-function pintar() {
+function pintar(){const t=performance.now();try{return pintarVista();}finally{metricas.registrar('Vista · '+S.tab,performance.now()-t);}}
+function pintarVista() {
   $('#meses').classList.toggle('oculto', S.tab === 'resumen' || S.tab === 'asesoria');
   if (S.tab === 'resumen') return pintarResumen();
   if (S.tab === 'asesoria') return pintarAsesoria();
@@ -1019,7 +1014,8 @@ async function cargar(forzar) {
 
 function iniciales(m){ return ((m.nombre[0]||'') + (m.ap1[0]||'')).toUpperCase(); }
 
-function pintarLista() {
+function pintarLista(){const t=performance.now();try{return pintarListaVista();}finally{metricas.registrar('Listado',performance.now()-t);}}
+function pintarListaVista() {
   const d = S.datosMes, main = $('#main');
   const grupos = S.user.grupos.length > 1
     ? `<div class="grupos">${S.user.grupos.map(g => { const l = (S.datos[S.mes] && S.datos[S.mes].grupos[g]) || [], h = l.filter(m => m.estado === 'guardado').length;
@@ -1149,11 +1145,6 @@ function ligarDeslizar(main, d) {
 }
 
 /* ---------- recordatorios dentro de la app */
-function estadoRevision(lista){
- const r={total:0,guardado:0,enviando:0,error:0,enhoja:0,pendiente:0};
- for(const m of lista){r.total++;const k=m.estado;if(['guardado','enviando','error','enhoja','pendiente'].includes(k))r[k]++;else r.pendiente++}
- return r;
-}
 function pendientesDe(d) { const r=estadoRevision(Object.values(d.grupos||{}).flat());return r.total-r.guardado; }
 function panelRevision(mes){
  const d=S.datos[mes];if(!d)return '<div class="tarjeta noprint"><h3>Control previo al cierre</h3><p class="ayuda">No hay información del mes cargada. Actualiza los datos antes de cerrar.</p></div>';
@@ -1221,30 +1212,6 @@ function actualizarAvisos() {
 function titulo(s){ return String(s).toLowerCase().replace(/(^|\s)\S/g, t => t.toUpperCase()); }
 
 /* ======================= CALENDARIO ======================= */
-function diasHabiles(anio, mes) {           // [{d, wd(0=L..4=V)}]
-  const n = new Date(anio, mes, 0).getDate(), out = [];
-  for (let d = 1; d <= n; d++) { const w = new Date(anio, mes-1, d).getDay(); if (w>=1 && w<=5) out.push({d, wd:w-1}); }
-  return out;
-}
-
-/** Días que aparecen marcados al abrir la ficha. */
-function seleccionInicial(m, dm) {
-  if (Array.isArray(m.dias)) return new Set(m.dias);
-  const hab = diasHabiles(dm.anio, dm.mesNum), fest = dm.festivos, sel = new Set();
-  const legacy = m.datos.conteo.some(v => typeof v === 'number');
-  if (legacy) {                                  // reconstruir desde los números que ya hay en la hoja
-    m.datos.conteo.forEach((v, i) => {
-      if (v === 'x' || v === 'X') { hab.filter(h => h.wd===i && !fest[h.d]).forEach(h => sel.add(h.d)); return; }
-      if (typeof v !== 'number' || v <= 0) return;
-      const cand = hab.filter(h => h.wd===i && !fest[h.d]).concat(hab.filter(h => h.wd===i && fest[h.d]));
-      cand.slice(0, v).forEach(h => sel.add(h.d));
-    });
-  } else {
-    // sin nada guardado: calendario vacío; el responsable marca los viajes
-  }
-  return sel;
-}
-
 /* ======================= FICHA ======================= */
 function abrirFicha(m, continuar=false) {
   const dm = S.datosMes;
@@ -1277,7 +1244,8 @@ $('#fondoFicha').onclick = () => cerrarFicha(false);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.ficha) cerrarFicha(false); });
 window.addEventListener('popstate', () => { if (S.ficha) cerrarFicha(true); });
 
-function pintarFicha() {
+function pintarFicha(){const t=performance.now();try{return pintarFichaVista();}finally{metricas.registrar('Ficha',performance.now()-t);}}
+function pintarFichaVista() {
   const F = S.ficha, m = F.m, dm = S.datosMes, fest = dm.festivos;
   const hab = diasHabiles(dm.anio, dm.mesNum);
   const hoy = new Date(); const esHoyMes = hoy.getFullYear()===dm.anio && hoy.getMonth()+1===dm.mesNum;
@@ -1367,10 +1335,6 @@ function paso(f, et, sub) {
   return `<div class="campo"><div class="et">${et}${sub?`<small>${sub}</small>`:''}</div>
     <div class="paso"><button data-paso="${f}" data-delta="-1" ${dis} aria-label="Restar">−</button>${f==='partidos'?`<output>${S.ficha.v[f]||0}</output>`:`<input class="num" inputmode="decimal" data-f="${f}" aria-label="${et}" value="${esc(fmt(S.ficha.v[f]))}" placeholder="0" ${dis}>`}<button data-paso="${f}" data-delta="1" ${dis} aria-label="Sumar">+</button></div></div>`;
 }
-function fmt(v){ return v===null||v===undefined||v==='' ? '' : String(v).replace('.',','); }
-function aNum(v){ if(v===null||v===undefined||String(v).trim()==='')return null;const t=String(v).trim().replace(',','.');return /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(t)&&Number.isFinite(Number(t))?Number(t):null; }
-function validarImportes(km,peajes){return [km,peajes].every(v=>v==null||String(v).trim()===''||(aNum(v)!==null&&aNum(v)>=0))}
-
 $('#guardar').onclick = () => guardarFicha(false);
 $('#guardarSiguiente').onclick = () => guardarFicha(true);
 function guardarFicha(siguiente) {
@@ -1517,19 +1481,6 @@ async function refrescarResumen(forzar) {
   } catch (e) {
     if (S.tab === 'resumen' && !S.resumen) $('#main').innerHTML = `<div class="vacio">${esc(/Acci[oó]n desconocida/.test(e.message) ? 'Actualiza el código de Apps Script para ver el resumen.' : e.message)}</div>`;
   }
-}
-
-function agregar(R, meses) {
-  const z = {}, mon = {}, t = {viajes:0,aus:0,sust:0,part:0,km:0,peajes:0,monit:0,conInc:0};
-  meses.forEach(m => (R.filas[m]||[]).forEach(([g,n,v,a,su,pa,km,pe]) => {
-    const Z = z[g] || (z[g] = {g,viajes:0,aus:0,sust:0,part:0,km:0,peajes:0,mon:new Set()});
-    Z.viajes+=v; Z.aus+=a; Z.sust+=su; Z.part+=pa; Z.km+=km; Z.peajes+=pe; Z.mon.add(n);
-    const k = g+'|'+n, M = mon[k] || (mon[k] = {g,n,aus:0,sust:0,inc:false});
-    M.aus+=a; M.sust+=su; if (a||su) M.inc = true;
-    t.viajes+=v; t.aus+=a; t.sust+=su; t.part+=pa; t.km+=km; t.peajes+=pe;
-  }));
-  const mons = Object.values(mon); t.monit = mons.length; t.conInc = mons.filter(x=>x.inc).length;
-  return { t, zonas:Object.values(z), mons };
 }
 
 function pintarResumen() {
@@ -1817,8 +1768,6 @@ async function refrescarAsesoria(forzar) {
     if (S.tab === 'asesoria'&&S.aseMes===mes) $('#main').innerHTML = `<div class="vacio">${esc(/Acci[oó]n desconocida/.test(e.message) ? 'Actualiza el código de Apps Script para usar la hoja de la asesoría.' : /no existe la hoja/i.test(e.message) || /_Maestro|_Codigos/.test(e.message) ? e.message : e.message)}</div>`;
   }
 }
-const nfA = (n, dec = 2) => Math.abs(n) < 0.005 ? '' : n.toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: dec });
-const celdaCopia = n => Math.abs(n) < 0.005 ? '' : String(Math.round(n * 100) / 100).replace('.', ',');
 
 function estadoPersona(d, cod, avisosCod) {
   const e = (d.estados || {})[cod];
@@ -2026,6 +1975,10 @@ document.querySelectorAll('.temas button').forEach(b => b.onclick = () => {
   store.set('inc_tema', b.dataset.tema); aplicarTema(); pintarTemas();
   if (S.tab === 'resumen') pintarResumen();
 });
+function pintarDiagnostico(){const r=metricas.resumen();$('#diagTabla').innerHTML='<p class="ayuda">Consultas reutilizadas: '+consultasReutilizadas+'</p>'+(r.length?'<div class="tscroll"><table class="tabla"><thead><tr><th>Operación</th><th>N</th><th>Mediana ms</th><th>P95 ms</th><th>Errores</th></tr></thead><tbody>'+r.map(x=>'<tr><td>'+esc(x.tipo)+'</td><td>'+x.n+'</td><td>'+x.mediana+'</td><td>'+x.p95+'</td><td>'+x.errores+'</td></tr>').join('')+'</tbody></table></div>':'<p class="ayuda">Aún no hay mediciones.</p>');}
+$('#diagRendimiento').ontoggle=()=>{if($('#diagRendimiento').open)pintarDiagnostico();};
+$('#diagActualizar').onclick=pintarDiagnostico;
+$('#diagLimpiar').onclick=()=>{metricas.limpiar();consultasReutilizadas=0;pintarDiagnostico();};
 $('#cerrarMenu').onclick=()=>$('#menu').classList.add('oculto');
 $('#menu').onclick = e => { if (e.target.id === 'menu') $('#menu').classList.add('oculto'); };
 $('#revisarEnvios').onclick = mostrarEnvios;
