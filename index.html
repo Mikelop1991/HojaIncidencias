@@ -536,6 +536,32 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
 @media(max-width:420px){.mon{padding:11px;gap:9px}.av{width:40px;height:40px}.estado{font-size:10px}.kpi .n{font-size:26px}}
 @media(prefers-reduced-motion:reduce){.mon,.btn,.mes,.grupo,.per,.barra i,#toast,#ficha{transition:none!important}.esq,.completo{animation:none!important}}
 
+
+.panel-mensual{background:linear-gradient(125deg,#14213b,#263d65);color:#fff;border-radius:24px;padding:24px;margin:12px 0 22px;box-shadow:0 12px 28px #14213b26;position:relative;overflow:hidden}
+.panel-mensual:before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:#d4202f}
+.panel-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.panel-eyebrow{font-size:10px;font-weight:800;letter-spacing:.13em;color:#c0cce2}
+.panel-top h2{font-size:clamp(25px,4vw,36px);line-height:1.1;margin:8px 0 4px;letter-spacing:-.04em;text-transform:capitalize}
+.panel-top p{margin:0;color:#d0daec;font-size:14px}
+.panel-ring{width:100px;height:100px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#62d99b var(--pct),#ffffff24 0)}
+.panel-ring>div{width:84px;height:84px;border-radius:50%;background:#223655;display:grid;align-content:center;text-align:center}
+.panel-ring b{font-size:24px;line-height:1.1;letter-spacing:-.04em}
+.panel-ring small{font-size:10px;color:#d0daec}
+.panel-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:22px}
+.panel-stats>div{background:#ffffff10;border:1px solid #ffffff20;border-radius:13px;padding:12px}
+.panel-stats small{display:block;color:#d0daec;font-size:11px}
+.panel-stats b{font-size:28px;line-height:1.3;font-variant-numeric:tabular-nums}
+.panel-completo{margin:12px 0 0;color:#9cf2bd;font-weight:700}
+.panel-lista{margin:0 0 14px}
+.panel-lista-titulo{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.panel-lista-titulo h2{font-size:23px;letter-spacing:-.035em;margin:0}
+.panel-lista-titulo span{font-size:12px;color:var(--gris);font-weight:600}
+.panel-busqueda{display:flex;align-items:center;gap:10px;padding:0 13px;border:1px solid var(--linea);border-radius:13px;background:var(--card);color:var(--gris)}
+.panel-busqueda .buscar{border:0;box-shadow:none;background:transparent;margin:0;padding:12px 0;min-width:0}
+.panel-lista .revision-filtros{margin-top:12px}
+.panel-lista .revision-filtros button.on{background:var(--rojo);border-color:var(--rojo)}
+@media(max-width:420px){.panel-mensual{padding:18px}.panel-ring{width:86px;height:86px}.panel-ring>div{width:72px;height:72px}.panel-stats>div{padding:9px 7px}.panel-stats b{font-size:24px}}
+@media(min-width:1000px){.panel-mensual{padding:28px}.panel-stats>div{padding:15px 20px}.panel-lista{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;align-items:center}.panel-lista .revision-filtros{grid-column:1/-1;margin:0}.panel-lista-titulo{margin:0}}
 </style>
 </head>
 <body>
@@ -600,7 +626,7 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
   </div>
   <button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v28</p>
+  <button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v29</p>
 </div></div>
 
 <div id="toast"></div>
@@ -876,16 +902,14 @@ function pintarLista() {
     ${S.user.admin ? `<div class="bloqueo ${d.cerrado?'on':''}">
         <div><b>${d.cerrado ? '🔒 ' + esc(d.mes) + ' bloqueado' : '🔓 ' + esc(d.mes) + ' abierto'}</b><br><span>${d.cerrado ? 'Los responsables solo pueden consultar. Tú sí puedes editar.' : 'Los responsables pueden apuntar y modificar.'}</span>${d.cerrado ? '' : selectorCierre(d.mes)}</div>
         <button id="btnBloq">${d.cerrado ? 'Desbloquear' : 'Bloquear'}</button></div>` : ''}
-    <div class="resumen-fila">
-    <div class="resumen">
-      <div class="fila"><span>${esc(d.mes)} ${d.anio}${S.user.grupos.length>1?' · '+esc(titulo(d.grupo)):''}</span><span><b>${hechos}</b> / ${total} revisados</span></div>
-      <div class="barra"><i style="width:${total?hechos/total*100:0}%"></i></div>
-      ${total && hechos === total ? '<div class="completo">🎉 ¡Grupo completo! Todos los monitores revisados este mes.</div>' : ''}
-    </div>
-    <div class="revision-kpis"><div><b>${hechos}</b><small>Confirmados</small></div><div><b>${total-hechos}</b><small>Sin confirmar</small></div><div><b>${total?Math.round(hechos/total*100):0}%</b><small>Progreso</small></div></div>
-    <input class="buscar" id="buscar" placeholder="Buscar monitor…" value="${esc(S.filtro)}">
-    <div class="revision-filtros">${[['todos','Todos'],['pendientes','Sin confirmar'],['hechos','Confirmados'],['incidencias','Con incidencias']].map(([k,t])=>`<button class="${modo===k?'on':''}" data-rf="${k}">${t}</button>`).join('')}</div>
-    </div>
+    <section class="panel-mensual">
+      <div class="panel-top"><div><div class="panel-eyebrow">ESCUELAS · CONTROL MENSUAL</div><h2>${esc(d.mes)} ${d.anio}</h2><p>${esc(titulo(d.grupo))}</p></div><div class="panel-ring" style="--pct:${total?hechos/total*100:0}%"><div><b>${total?Math.round(hechos/total*100):0}%</b><small>Revisado</small></div></div></div>
+      <div class="panel-stats"><div><small>Monitores</small><b>${total}</b></div><div><small>Confirmados</small><b>${hechos}</b></div><div><small>Sin confirmar</small><b>${total-hechos}</b></div></div>
+      ${total&&hechos===total?'<p class="panel-completo">✓ Grupo completo</p>':''}
+    </section>
+    <div class="panel-lista"><div class="panel-lista-titulo"><h2>Monitores</h2><span>${lista.length} de ${total}</span></div>
+    <div class="panel-busqueda"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input class="buscar" id="buscar" placeholder="Buscar por nombre…" value="${esc(S.filtro)}"></div>
+    <div class="revision-filtros">${[['todos','Todos'],['pendientes','Sin confirmar'],['hechos','Confirmados'],['incidencias','Con incidencias']].map(([k,t])=>`<button class="${modo===k?'on':''}" data-rf="${k}">${t}</button>`).join('')}</div></div>
     ${aviso}
     ${rapidos.length > 1 ? `<button class="lote-ok" id="loteOk"><span><b>${rapidos.length} pendientes</b></span><span class="lote-btn">✓ Todos OK, sin incidencias</span></button>` : ''}
     <div class="lista">${lista.map(m => {
