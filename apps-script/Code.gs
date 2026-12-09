@@ -96,8 +96,10 @@ function hoja_(nombre, cabecera) {
 }
 
 function filas_(sh) {
-  if (!sh || sh.getLastRow() < 2) return [];
-  return sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).getValues();
+  if (!sh) return [];
+  var ultima = sh.getLastRow();
+  if (ultima < 2) return [];
+  return sh.getRange(2, 1, ultima - 1, sh.getLastColumn()).getValues();
 }
 
 /** Lecturas de configuración en caché 60 s (acelera mucho cada llamada). */
@@ -457,8 +459,12 @@ function datosHojaMes_(mes) {
   var sh = hojaMes_(mes, false), existe = !!sh;
   if (!sh) sh = plantillaPara_(mes);
   if (!sh) return { c: null, filas: [], existe: false };
-  var c = columnasMes_(sh);
-  var filas = filas_(sh).map(function (r, i) { return { fila: i + 2, r: r }; })
+  return snapshotMes_(columnasMes_(sh), filas_(sh), existe);
+}
+
+// Snapshot de una sola lectura; se comparte dentro de la misma operación, nunca entre escrituras.
+function snapshotMes_(c, rows, existe) {
+  var filas = rows.map(function (r, i) { return { fila: i + 2, r: r }; })
     .filter(function (x) { return x.r[c.grupo] && x.r[c.nombre]; });
   return { c: c, filas: filas, existe: existe };
 }
@@ -492,8 +498,8 @@ function diasGuardados_(mes, grupo) {
 }
 
 /** Datos de un mes para TODOS los grupos (se guarda en caché 60 s y se borra al guardar). */
-function datosMesTodos_(mes, aj) {
-  var hm = datosHojaMes_(mes), fijos = fijosMap_(), c = hm.c, y = anioDeMes_(mes, aj), mn = MES_NUM[mes];
+function datosMesTodos_(mes, aj, snapshot) {
+  var hm = snapshot || datosHojaMes_(mes), fijos = fijosMap_(), c = hm.c, y = anioDeMes_(mes, aj), mn = MES_NUM[mes];
   if (!c) return { anio: y, mesNum: mn, grupos: {} };
   var todosDias = diasGuardados_(mes, null), grupos = [], porGrupo = {}, bajas = bajas_();
   // km por viaje de cada día (pestaña _Maestro): por responsable+persona y, si no, por persona
@@ -610,7 +616,7 @@ function calcularAsesoria_(mes, sinAnterior) {
   for (var dd = 1; dd <= new Date(anioM, numM, 0).getDate(); dd++) { var wd = new Date(anioM, numM - 1, dd).getDay(); if (wd >= 1 && wd <= 5) diasSem[wd - 1]++; }
   var NOMBRES_DIA = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes'];
   if (!sh) throw new Error('Todavía no existe la hoja de ' + mes + '.');
-  var c = columnasMes_(sh), idx = indicesCodigos_();
+  var c = columnasMes_(sh), filasMes = filas_(sh), idx = indicesCodigos_();
   var kR = {}, kP = {};
   filasCache_('_Maestro').forEach(function (r) {
     if (!r[1]) return;
@@ -632,7 +638,7 @@ function calcularAsesoria_(mes, sinAnterior) {
   // estado de confirmación (✓ de los responsables) por persona
   var conf = {};
   try {
-    var dm = datosMesTodos_(mes, aj);
+    var dm = datosMesTodos_(mes, aj, snapshotMes_(c, filasMes, true));
     Object.keys(dm.grupos).forEach(function (g) { dm.grupos[g].forEach(function (m) {
       var k = nN_(m.nombre + ' ' + m.ap1 + ' ' + m.ap2), o = conf[k] || (conf[k] = { total: 0, ok: 0 });
       o.total++; if (m.estado === 'guardado') o.ok++;
@@ -654,7 +660,7 @@ function calcularAsesoria_(mes, sinAnterior) {
     avisos.push({ tipo: tipo, texto: texto, persona: quien || '', grupo: grupo || '', codigo: codigo || '', clave: clave, revisado: !!revisados[clave], revisadoPor: revisados[clave] ? revisados[clave].por : '' });
   }
 
-  filas_(sh).forEach(function (r) {
+  filasMes.forEach(function (r) {
     if (!r[c.grupo] || !r[c.nombre]) return;
     var g = String(r[c.grupo]).trim(), n = String(r[c.nombre]).trim(), a1 = String(r[c.ap1] || '').trim(), a2 = String(r[c.ap2] || '').trim();
     var quien = (n + ' ' + a1 + ' ' + a2).trim();
