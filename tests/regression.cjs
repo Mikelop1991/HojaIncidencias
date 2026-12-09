@@ -1,5 +1,6 @@
 /* Pruebas sin datos reales, dependencias externas ni acceso a Google. */
 const C=require('../js/core-v38.js');
+const I=require('../js/infra-v40.js');
 const fs=require('node:fs');
 const path=require('node:path');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
@@ -64,6 +65,39 @@ async function run(){
  test('navegación sin red conserva caché',()=>offline.tag==='cache');
  test('HTTP 503 recupera versión local',()=>unavailable.tag==='cache');
  test('núcleo versionado no repite descarga',()=>asset.tag==='cache'&&asset.calls===0);
+
+ test('infraestructura enlazada y cacheada',()=>html.includes('src="js/infra-v40.js"')&&sw.includes('./js/infra-v40.js'));
+ const memoria=new Map(),storage=I.crearAlmacen(()=>({getItem:k=>memoria.get(k)||null,setItem:(k,v)=>memoria.set(k,v),removeItem:k=>memoria.delete(k)}));
+ test('almacenamiento conserva claves y JSON',()=>storage.setJ('cola',[{id:1}])&&storage.getJ('cola')[0].id===1);
+ const noStorage=I.crearAlmacen(()=>{throw Error('bloqueado');});
+ test('almacenamiento inaccesible no provoca excepción',()=>noStorage.getJ('cola')===null&&!noStorage.setJ('cola',[]));
+ const fixture={filas:[['20','Ficticio A',0,12.5,-4.25,2,100,1.5],['10','Ficticio "B"',0,0,0,0,0,0]],extras:[['30','Extra ficticio',0,1,0,0,0,0]]};
+ const d8=I.exportarAsesoria(fixture,'d8',C.celdaCopia);
+ test('D8 conserva orden, seis columnas, decimales y filas vacías',()=>d8==='\t12,5\t-4,25\t2\t100\t1,5\n\t\t\t\t\t');
+ test('D8 no incorpora extras',()=>d8.split('\n').length===2);
+ test('exportación completa incluye extras al final',()=>I.exportarAsesoria(fixture,'completo',C.celdaCopia).split('\n')[2].startsWith('30\tExtra ficticio\t'));
+ const csv=I.exportarAsesoria(fixture,'csv',C.celdaCopia);
+ test('CSV conserva BOM, orden, comillas y decimales',()=>csv.charCodeAt(0)===65279&&csv.includes('10;"Ficticio ""B""";;;;;;')&&csv.includes('20;"Ficticio A";;12,5;-4,25;2;100;1,5'));
+ const gs=read('apps-script/Code.gs'),encode=new Function(gs.slice(gs.indexOf('function compactarMes_'),gs.indexOf('function datosMesTodos_'))+';return compactarMes_;')();
+ const m={key:'M',nombre:'Monitor',ap1:'Ficticio',ap2:'',fijos:[0],datos:{conteo:[1,0,0,0,0],partidos:1,ausencias:1.5,sust:0,km:12.5,peajes:0,obs:'nota'},dias:[7],actualizado:'2026-12-09',por:'Responsable',estado:'guardado',km:[12,0,0,0,0]};
+ const original={mes:'Diciembre',anio:2026,mesNum:12,festivos:{7:'Fiesta'},cerrado:false,grupo:null,grupos:{G:[m,{...m,key:'M2',km:undefined}]}};
+ delete original.grupos.G[1].km;
+ const packed=JSON.parse(JSON.stringify(encode(original)));
+ test('protocolo compacto conserva íntegramente los datos',()=>JSON.stringify(I.decodificarMes(packed))===JSON.stringify(original));
+ const individual={...original,grupo:'G',monitores:original.grupos.G};
+ test('protocolo compacto reconstruye listado legacy',()=>JSON.stringify(I.decodificarMes(encode(individual)))===JSON.stringify(individual));
+ const future={...original,grupos:{G:[{...m,campoNuevo:1}]}};
+ test('campos futuros fuerzan formato completo',()=>encode(future)===future);
+ test('servidor antiguo sigue siendo compatible',()=>I.decodificarMes(original)===original);
+ let sent;const mocked=I.crearTransporte({env:{API_MOCK:b=>{sent=b;return packed}},obtenerCodigo:()=> 'TEST',url:''});
+ const transport=await mocked('mes',{mes:'Diciembre'});
+ test('transporte negocia formato y decodifica',()=>sent.compacto===1&&sent.codigo==='TEST'&&transport.grupos.G[0].datos.ausencias===1.5);
+ const http=I.crearTransporte({env:{fetch:async()=>({ok:true,json:async()=>{throw Error('truncado')}}),clearTimeout:()=>{}},obtenerCodigo:()=> 'TEST',url:'https://test.invalid'});
+ let network=false;try{await http('lote')}catch(e){network=e.red===true}
+ test('respuesta truncada se considera reintentable',()=>network);
+ const busyTransport=I.crearTransporte({env:{fetch:async()=>({ok:true,json:async()=>({ok:false,error:'OCUPADO: intentar'})}),clearTimeout:()=>{}},obtenerCodigo:()=> 'TEST',url:'https://test.invalid'});
+ let busyError=false;try{await busyTransport('mes')}catch(e){busyError=e.ocupado&&!e.red}
+ test('error ocupado preserva clasificación',()=>busyError);
  return resultados;
 }
 module.exports=run;
