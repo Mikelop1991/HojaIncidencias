@@ -667,6 +667,10 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
 @media(min-width:900px){header{padding-top:8px}.meses{padding:8px 0}.tabs{gap:14px}.tab{display:flex;align-items:center;gap:8px;padding:9px 12px}.tab svg{display:block;width:17px;height:17px}#menu{align-items:center;justify-content:center}#menu .hoja{max-width:520px;border-radius:24px;padding:24px}.mis-stats>div{padding:15px}.ase-filtros select{min-width:220px}}
 @media(max-width:899px){.tabs{background:var(--card);border-top:1px solid var(--linea);box-shadow:0 -4px 18px #0001}.tabs .tab{color:var(--gris);border:0;border-radius:10px}.tabs .tab.on{background:var(--rojo-suave);color:var(--c-aus)}.mis-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ase-export .ase-btns button{min-width:100%;}.ase-preview-title{align-items:flex-start;flex-direction:column}}
 @media print{.ase-export{display:none}}
+/* v36: separar seguimiento operativo y preparación de asesoría */
+.ase-hero{background:linear-gradient(120deg,#14213b,#263d65);border-left:5px solid var(--rojo);padding:22px;border-radius:20px;color:white;margin-bottom:14px}.ase-hero h2{margin:6px 0;font-size:clamp(23px,3vw,34px);letter-spacing:-.03em}.ase-hero p{margin:0;color:#d0daec;font-size:14px}.ase-pasos{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.ase-pasos span{border:1px solid #ffffff30;background:#ffffff12;padding:8px 10px;border-radius:9px;font-size:12px;font-weight:650}.ase-control summary{cursor:pointer;font-weight:700;font-size:14px}.ase-control[open] summary{margin-bottom:12px}.ase-control .revision-cierre{box-shadow:none;padding:0;border:0;margin:0}
+@media(min-width:900px){.ase-hero{padding:26px}}
+@media(max-width:480px){.ase-hero{padding:16px}.ase-pasos span{font-size:11px;padding:7px}}
 </style>
 </head>
 <body>
@@ -731,7 +735,7 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
   </div>
   <div class="menu-label">DATOS Y SINCRONIZACIÓN</div><button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v35</p>
+  <button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v36</p>
 </div></div>
 
 <div id="toast"></div>
@@ -798,7 +802,16 @@ function aplicarRespuestas(paquete,res){
 }
 
 /* ---------- llamada a la API: google.script.run si estamos dentro de Apps Script, fetch si no */
+const lecturasEnCurso=new Map();
 function api(action, params = {}) {
+  // Solo lecturas: nunca agrupar guardados ni operaciones de revisión.
+  if(!['mes','resumen','asesoria','misDatos'].includes(action))return apiDirecta(action,params);
+  const clave=JSON.stringify([S.codigo,action,params]);
+  if(lecturasEnCurso.has(clave))return lecturasEnCurso.get(clave);
+  const p=Promise.resolve(apiDirecta(action,params)).finally(()=>{if(lecturasEnCurso.get(clave)===p)lecturasEnCurso.delete(clave)});
+  lecturasEnCurso.set(clave,p);return p;
+}
+function apiDirecta(action, params = {}) {
   const body = Object.assign({ action, codigo: S.codigo }, params);
   const fallo = (m, red) => { m = String(m || ''); const e = new Error(m.replace(/^OCUPADO: /, '')); e.red = !!red; e.ocupado = /^OCUPADO/.test(m); return e; };
   if (window.google && google.script && google.script.run) {
@@ -881,7 +894,7 @@ async function entrar(codigo, silencioso) {
     store.set('inc_codigo', S.codigo); guardarCache();
     mostrarApp(); pintar(); marcarSinRed(false); actualizarAvisos();
     enviarCola();
-    precargar().then(() => { if (S.user.admin) { refrescarResumen(); refrescarAsesoria(); } });
+    precargar();
   } catch (e) {
     if (e.red && S.user) { marcarSinRed(true); return; }
     S.user = null; $('#app').classList.add('oculto'); $('#login').classList.remove('oculto');
@@ -903,9 +916,14 @@ async function pedirMes(mes, u, fresco) {
 
 /** Descarga en segundo plano el resto de meses para que cambiar de mes sea instantáneo. */
 async function precargar() {
-  for (const m of S.user.meses.slice().reverse()) {
-    if (S.datos[m] && S.datos[m]._fresco) continue;
-    try { const d = await pedirMes(m); S.datos[m] = fusionar(d); guardarCache(); } catch (e) { return; }
+  const usuario=S.user, codigo=S.codigo, meses=usuario.meses, i=meses.indexOf(S.mes);
+  const candidatos=[meses[i-1],meses[i+1]].filter(Boolean);
+  for(const m of candidatos){
+    if(S.user!==usuario||S.codigo!==codigo||S.cola.length||document.hidden)return;
+    if(S.datos[m]?._fresco)continue;
+    await new Promise(ok=>setTimeout(ok,800));
+    if(S.user!==usuario||S.codigo!==codigo||S.cola.length||document.hidden||S.datos[m]?._fresco)continue;
+    try{const d=await pedirMes(m);if(S.user!==usuario||S.codigo!==codigo)return;if(!S.datos[m]?._fresco){S.datos[m]=fusionar(d);guardarCache();}}catch(e){return;}
   }
 }
 
@@ -1052,7 +1070,7 @@ function pintarLista() {
   };
   main.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{S.revisionFiltro=b.dataset.rf;pintarLista();});
   const bus = $('#buscar');
-  if (bus) bus.oninput = () => { S.filtro = bus.value; const pos = bus.selectionStart; pintarLista(); const nb = $('#buscar'); nb.focus(); nb.setSelectionRange(pos,pos); };
+  if (bus) bus.oninput = () => { S.filtro=bus.value;clearTimeout(bus._t);bus._t=setTimeout(()=>{if($('#buscar')!==bus||S.tab!=='monitores'||S.ficha)return;const pos=bus.selectionStart;const foco=document.activeElement===bus;pintarLista();const nb=$('#buscar');if(foco&&nb){nb.focus();nb.setSelectionRange(pos,pos);}},120); };
 }
 
 /** Guarda uno o varios monitores con su propuesta (días fijos sin festivos) y sin incidencias. */
@@ -1527,7 +1545,7 @@ function pintarResumen() {
   main.innerHTML = `
     <div class="inf-cab">
       <img class="inf-fo" src="logos/fo-color.png" alt="Fundación Osasuna">
-      <div class="inf-tit"><div class="inf-kicker">Fundación Osasuna · Escuela de Fútbol</div><h1>Informe de incidencias</h1>
+      <div class="inf-tit"><div class="inf-kicker">Fundación Osasuna · Escuela de Fútbol</div><h1>Seguimiento y análisis</h1>
         <p><b>${esc(nomPer)}</b> · ${new Date().toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})}</p></div>
       <img class="inf-escudo" src="logos/escudo-color.png" alt="C.A. Osasuna">
     </div>
@@ -1783,9 +1801,9 @@ async function refrescarAsesoria(forzar) {
 const nfA = (n, dec = 2) => Math.abs(n) < 0.005 ? '' : n.toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: dec });
 const celdaCopia = n => Math.abs(n) < 0.005 ? '' : String(Math.round(n * 100) / 100).replace('.', ',');
 
-function estadoPersona(d, cod) {
+function estadoPersona(d, cod, avisosCod) {
   const e = (d.estados || {})[cod];
-  const av = d.avisos.filter(a => !a.revisado && a.codigo && a.codigo === String(cod)).length;
+  const av = avisosCod ? avisosCod.has(String(cod)) : d.avisos.some(a => !a.revisado && a.codigo && a.codigo === String(cod));
   if (av) return 'rev';
   if (!e) return '';
   if (e.coord) return 'coord';
@@ -1801,7 +1819,7 @@ function pintarAsesoria() {
   const grupos = {}; pendientes.forEach(a => (grupos[a.tipo] = grupos[a.tipo] || []).push(a));
   const TIT = { maestro:'No están en el Generador (sin nivel ni km)', codigo:'Sin código de la asesoría', lista:'Con importes pero fuera de la lista de la asesoría', baja:'Marcados como baja con datos', nivel:'Sin nivel (€/sesión)', x:'Días con «x» sin rellenar', texto:'Texto en km o peajes', raro:'Datos que parecen raros', cambio:'Mucho cambio respecto al mes anterior' };
   // estado de confirmación de los responsables
-  const est = d.filas.map(r => estadoPersona(d, r[0]));
+  const avisosCod=new Set(pendientes.filter(a=>a.codigo).map(a=>String(a.codigo)));const est = d.filas.map(r => estadoPersona(d, r[0],avisosCod));
   const nOk = est.filter(e => e === 'ok').length, nPend = est.filter(e => e === 'pend').length;
   const F = S.aseVista || 'importes', f = S.aseFiltro.toLowerCase(), tipo=S.aseTipo||'todos';
   const visibles = d.filas.map((r, i) => [r, est[i]]).filter(([r, e]) =>
@@ -1810,7 +1828,8 @@ function pintarAsesoria() {
   const nombres = d.filas.map(r => `<option value="${esc(r[0])} · ${esc(r[1])}">`).join('');
   main.innerHTML = `
     ${chips}
-    ${panelRevision(mes)}
+    <section class="ase-hero"><div class="panel-eyebrow">ADMINISTRACIÓN · PREPARACIÓN DE ENVÍO</div><h2>Asesoría · ${esc(mes)}</h2><p>Validar, corregir y exportar los conceptos del mes.</p><div class="ase-pasos"><span>01 · Revisar avisos</span><span>02 · Comprobar importes</span><span>03 · Exportar</span></div></section>
+    <details class="tarjeta noprint ase-control"><summary>Control de confirmaciones por zona</summary>${panelRevision(mes)}</details>
     <div class="tarjeta ase-cab">
       <h3>Hoja de la asesoría · ${esc(mes)}
         <span class="sub">Lista de la asesoría: ${esc(d.ordenMes || '—')} · ${d.filas.length} personas · <button id="aseLista">Actualizar lista</button> · <button id="aseRecalc">↻ Recalcular</button></span></h3>
@@ -1888,7 +1907,7 @@ function ligarAse() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type:'text/csv;charset=utf-8' })); a.download = `Asesoria ${d.mes}.csv`; document.body.appendChild(a); a.click(); a.remove();
   };
   $('#aseLista').onclick = () => modalLista();
-  const bus = $('#aseBuscar'); bus.oninput = () => { S.aseFiltro = bus.value; const pos = bus.selectionStart; pintarAsesoria(); const nb = $('#aseBuscar'); nb.focus(); nb.setSelectionRange(pos, pos); };
+  const bus = $('#aseBuscar'); bus.oninput = () => { S.aseFiltro=bus.value;clearTimeout(bus._t);bus._t=setTimeout(()=>{if($('#aseBuscar')!==bus||S.tab!=='asesoria')return;const pos=bus.selectionStart,foco=document.activeElement===bus;pintarAsesoria();const nb=$('#aseBuscar');if(foco&&nb){nb.focus();nb.setSelectionRange(pos,pos);}},120); };
   $('#aseTipo').onchange=()=>{S.aseTipo=$('#aseTipo').value;pintarAsesoria();};
   main.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { S.aseVista = b.dataset.av; pintarAsesoria(); });
   $('#aseRecalc').onclick = async () => { toast('Recalculando…'); try { const r = await api('asesoria', { mes:d.mes, fresco:true }); r._fresco = Date.now(); S.aseDatos[d.mes] = r; pintarAsesoria(); toast('Actualizado ✓'); } catch (e) { toast(e.message, true); } };
