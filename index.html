@@ -735,7 +735,7 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
   </div>
   <div class="menu-label">DATOS Y SINCRONIZACIÓN</div><button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v36</p>
+  <button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v37</p>
 </div></div>
 
 <div id="toast"></div>
@@ -786,7 +786,7 @@ function mostrarEnvios(){
 
 function aplicarRespuestas(paquete,res){
   if(!Array.isArray(res))return false;
-  let completo=true;
+  let completo=true, repintar=false, cambios=false;
   for(let i=0;i<paquete.length;i++){
     const it=paquete[i],r=res[i];
     if(!r||typeof r.ok!=='boolean'){completo=false;continue}
@@ -795,18 +795,25 @@ function aplicarRespuestas(paquete,res){
     const nueva=S.cola.filter(x=>x!==it);
     if(!store.setJ('inc_cola_'+S.codigo,nueva)){falloCola=true;completo=false;continue}
     S.cola=nueva;falloCola=false;
-    if(!S.cola.some(x=>mismaOperacion(x,it)))actualizarEstado(it,r.ok?'guardado':'error',r.data&&r.data.actualizado);
+    cambios=true;
+    if(!S.cola.some(x=>mismaOperacion(x,it)))repintar=actualizarEstado(it,r.ok?'guardado':'error',r.data&&r.data.actualizado)||repintar;
     if(!r.ok)toast(r.error||'Error al guardar',true);
   }
+  if(cambios)invalidarInformes();
+  if(repintar&&!S.ficha&&S.tab==='monitores'){const bus=$('#buscar'),foco=bus&&document.activeElement===bus,pos=foco?bus.selectionStart:null;pintar();if(foco&&$('#buscar')){$('#buscar').focus({preventScroll:true});$('#buscar').setSelectionRange(pos,pos);}}
   estadoConexion();return completo;
 }
 
 /* ---------- llamada a la API: google.script.run si estamos dentro de Apps Script, fetch si no */
 const lecturasEnCurso=new Map();
+let revisionDatos=0;
+const marcaLectura=()=>({codigo:S.codigo,revision:revisionDatos});
+const lecturaVigente=m=>m.codigo===S.codigo&&m.revision===revisionDatos;
+function invalidarInformes(){revisionDatos++;if(S.resumen)S.resumen._fresco=0;Object.values(S.aseDatos||{}).forEach(d=>{if(d)d._fresco=0;});}
 function api(action, params = {}) {
   // Solo lecturas: nunca agrupar guardados ni operaciones de revisión.
   if(!['mes','resumen','asesoria','misDatos'].includes(action))return apiDirecta(action,params);
-  const clave=JSON.stringify([S.codigo,action,params]);
+  const clave=JSON.stringify([S.codigo,revisionDatos,action,params]);
   if(lecturasEnCurso.has(clave))return lecturasEnCurso.get(clave);
   const p=Promise.resolve(apiDirecta(action,params)).finally(()=>{if(lecturasEnCurso.get(clave)===p)lecturasEnCurso.delete(clave)});
   lecturasEnCurso.set(clave,p);return p;
@@ -846,7 +853,7 @@ fetch('fotos/monitores/index.json', { cache:'no-cache' }).then(r => r.ok ? r.jso
 }).catch(() => {});
 function avatarMon(m, cls) {
   const sl = slugMon(m), anillo = cls ? '' : ' anillo-' + (m.estado || 'pendiente');
-  return S.fotosMon.has(sl) ? `<img class="${cls||'av'} foto${anillo}" src="fotos/monitores/${sl}.jpg" alt="" loading="lazy">` : `<div class="${cls||'av'}${anillo}">${esc(iniciales(m))}</div>`;
+  return S.fotosMon.has(sl) ? `<img class="${cls||'av'} foto${anillo}" src="fotos/monitores/${sl}.jpg" alt="" loading="lazy" decoding="async">` : `<div class="${cls||'av'}${anillo}">${esc(iniciales(m))}</div>`;
 }
 function imgMini(nombre){ return `<img class="mini" src="${fotoDe(nombre)}" alt="" onerror="this.remove()">`; }
 
@@ -923,7 +930,7 @@ async function precargar() {
     if(S.datos[m]?._fresco)continue;
     await new Promise(ok=>setTimeout(ok,800));
     if(S.user!==usuario||S.codigo!==codigo||S.cola.length||document.hidden||S.datos[m]?._fresco)continue;
-    try{const d=await pedirMes(m);if(S.user!==usuario||S.codigo!==codigo)return;if(!S.datos[m]?._fresco){S.datos[m]=fusionar(d);guardarCache();}}catch(e){return;}
+    try{const marca=marcaLectura(),d=await pedirMes(m);if(S.user!==usuario||!lecturaVigente(marca))return;if(!S.datos[m]?._fresco){S.datos[m]=fusionar(d);guardarCache();}}catch(e){return;}
   }
 }
 
@@ -995,12 +1002,16 @@ async function cargar(forzar) {
   if (tab === 'resumen') return refrescarResumen(forzar);
   if (tab === 'asesoria') return refrescarAsesoria(forzar);
   if (d && !forzar && Date.now() - d._fresco < 60000) return;     // reciente: no hace falta volver a pedir
+  const marca=marcaLectura();
   try {
-    const nuevo = fusionar(await pedirMes(mes, null, forzar === true));
+    const respuesta=await pedirMes(mes, null, forzar === true);
+    if(!lecturaVigente(marca))return;
+    const nuevo = fusionar(respuesta);
     S.datos[mes] = nuevo; guardarCache(); marcarSinRed(false);
     if (S.mes === mes && S.tab === 'monitores' && !S.ficha) pintar();
   } catch (e) {
     if (e.red) marcarSinRed(true);
+    if(!lecturaVigente(marca)||S.tab!==tab||S.mes!==mes)return;
     if (!S.datos[mes]) $('#main').innerHTML = `<div class="vacio">${esc(e.message)}<br><br><button class="btn sec" onclick="cargar(true)">Reintentar</button></div>`;
     else if (!e.red) toast(e.message, true);
   }
@@ -1087,7 +1098,7 @@ function confirmarSinIncidencias(lista) {
     S.cola.push({ action:'guardarMonitor', params, local: JSON.parse(JSON.stringify(m)) });
   });
   S._ayudaRapido = true; store.set('inc_ayuda_rapido', '1');
-  guardarCola(); guardarCache(); pintarLista();
+  invalidarInformes(); guardarCola(); guardarCache(); pintarLista();
   toast(falloCola?'No se ha podido guardar localmente. No cierres la app.':`${lista.length} pendiente(s) de confirmación del Excel`,falloCola);
   enviarCola();
 }
@@ -1376,7 +1387,8 @@ function guardarFicha(siguiente) {
   // ...y se envía por detrás (si ya había un envío pendiente del mismo monitor, se sustituye)
   S.cola = S.cola.filter(x => !(x.action === 'guardarMonitor' && x.params.mes === params.mes && x.params.grupo === params.grupo && x.params.key === params.key));
   S.cola.push({ action:'guardarMonitor', params, local: JSON.parse(JSON.stringify(m)) });
-  guardarCola(); guardarCache();
+  invalidarInformes(); guardarCola(); guardarCache();
+  if(falloCola){toast('No se ha podido guardar localmente. No cierres la app.',true);return;}
   F.sucio = false;
   const orden=dm.monitores, pos=orden.indexOf(m);const prox=siguiente?[...orden.slice(pos+1),...orden.slice(0,pos)].find(x=>['pendiente','enhoja','error'].includes(x.estado)):null;
   if(prox&&!falloCola){pintarLista();abrirFicha(prox,true);}else{cerrarFicha(false);pintarLista();}
@@ -1419,11 +1431,11 @@ function actualizarEstado(it, estado, cuando) {
   const d = S.datos[it.params.mes]; if (!d) return;
   const m = (d.grupos[it.params.grupo] || []).find(x => x.key === it.params.key);
   if (m) { m.estado = estado; if (cuando) m.actualizado = cuando; }
-  if (!S.ficha && S.tab === 'monitores' && S.mes === it.params.mes) pintar();
+  return !!m && !S.ficha && S.tab === 'monitores' && S.mes === it.params.mes;
 }
 window.addEventListener('online', enviarCola);
 setInterval(enviarCola, 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S.user) { enviarCola(); cargar(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.user) { enviarCola(); if(!S.ficha&&!(S.tab==='mis'&&$('#main').dataset.misEditado==='1'))cargar(); } });
 
 /* ======================= MIS DATOS ======================= */
 function pintarMisDatosDesdeCache() {
@@ -1434,14 +1446,19 @@ async function refrescarMisDatos(forzar) {
   const k = S.mes + '|' + S.misResp, d = S.mis[k];
   if (d && !forzar && Date.now() - (d._fresco||0) < 60000) return;
   if (S.cola.some(x => x.action === 'guardarMisDatos' && x.params.mes + '|' + x.params.responsable === k)) return;
+  const marca=marcaLectura(), anterior=d;
   try {
-    const n = await api('misDatos', { mes:S.mes, responsable:S.misResp }); n._fresco = Date.now();
+    const n = await api('misDatos', { mes:S.mes, responsable:S.misResp });
+    if(!lecturaVigente(marca)||S.mis[k]!==anterior||S.cola.some(x=>x.action==='guardarMisDatos'&&x.params.mes+'|'+x.params.responsable===k))return;
+    if(S.tab==='mis'&&S.mes+'|'+S.misResp===k&&$('#main').dataset.misEditado==='1')return;
+    n._fresco = Date.now();
     S.mis[k] = n; guardarCache();
     if (S.tab === 'mis' && S.mes + '|' + S.misResp === k) pintarMisDatos(n);
-  } catch (e) { if (!d) $('#main').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+  } catch (e) { if (!d&&lecturaVigente(marca)&&S.tab==='mis'&&S.mes+'|'+S.misResp===k) $('#main').innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
 }
 function pintarMisDatos(d) {
   const main = $('#main'), dis = bloq(d) ? 'disabled' : '';
+  main.dataset.misEditado='0';
   const v = { km:d.km, partidos:d.partidos||0, sust:d.sust||0, peajes:d.peajes, obs:d.obs };
   const sel = S.user.responsables.length > 1
     ? `<div class="grupos">${S.user.responsables.map(r=>`<button class="grupo ${r===S.misResp?'on':''}" data-r="${esc(r)}">${imgMini(r)}${esc(r)}</button>`).join('')}</div>` : '';
@@ -1469,7 +1486,8 @@ function pintarMisDatos(d) {
     const f = b.dataset.m, min = f === 'sust' ? -99 : 0;
     if(f==='sust'){const i=$('#o-sust');const n=aNum(i.value);if(i.value.trim()!==''&&n===null){toast('Introduce un número válido.',true);return;}v.sust=Math.max(min,Number(((n||0)+(+b.dataset.delta)).toFixed(10)));i.value=fmt(v.sust);}else{v[f]=Math.max(min,(v[f]||0)+(+b.dataset.delta));$('#o-'+f).textContent=v[f];}
   });
-  const actualizarMisResumen=()=>main.querySelectorAll('[data-m-resumen]').forEach(x=>{const el=document.getElementById(x.dataset.mResumen);if(el)x.textContent=(el.tagName==='INPUT'?el.value:el.textContent)||'0';});
+  const actualizarMisResumen=()=>{main.dataset.misEditado='1';main.querySelectorAll('[data-m-resumen]').forEach(x=>{const el=document.getElementById(x.dataset.mResumen);if(el)x.textContent=(el.tagName==='INPUT'?el.value:el.textContent)||'0';});};
+  $('#mObs').addEventListener('input',()=>{main.dataset.misEditado='1';});
   main.querySelectorAll('#mKm,#mPeajes,#o-sust').forEach(el=>el.addEventListener('input',actualizarMisResumen));
   main.querySelectorAll('[data-m]').forEach(el=>el.addEventListener('click',actualizarMisResumen));
   const g = $('#mGuardar');
@@ -1479,7 +1497,7 @@ function pintarMisDatos(d) {
     const params = { mes:S.mes, responsable:d.responsable, km:aNum($('#mKm').value), partidos:v.partidos||null, sust:v.sust||null, peajes:aNum($('#mPeajes').value), obs:$('#mObs').value };
     S.mis[S.mes + '|' + d.responsable] = Object.assign({}, d, params, { _fresco: Date.now() });
     S.cola = S.cola.filter(x => !(x.action === 'guardarMisDatos' && x.params.mes === params.mes && x.params.responsable === params.responsable));
-    S.cola.push({ action:'guardarMisDatos', params }); guardarCola(); guardarCache();
+    S.cola.push({ action:'guardarMisDatos', params }); invalidarInformes(); guardarCola(); guardarCache();if(!falloCola)main.dataset.misEditado='0';
     toast(falloCola?'No se ha podido guardar localmente. No cierres la app.':'Pendiente de confirmación del Excel',falloCola); enviarCola();
   };
 }
@@ -1494,7 +1512,7 @@ S.periodo = 'Temporada'; S.metricaZona = 'aus';
 async function refrescarResumen(forzar) {
   if (S.resumen && !forzar && Date.now() - S.resumen._fresco < 60000) return;
   try {
-    const r = await api('resumen'); r._fresco = Date.now(); S.resumen = r;
+    const marca=marcaLectura(),r = await api('resumen'); if(!lecturaVigente(marca))return; r._fresco = Date.now(); S.resumen = r;
     if (S.tab === 'resumen') pintarResumen();
   } catch (e) {
     if (S.tab === 'resumen' && !S.resumen) $('#main').innerHTML = `<div class="vacio">${esc(/Acci[oó]n desconocida/.test(e.message) ? 'Actualiza el código de Apps Script para ver el resumen.' : e.message)}</div>`;
@@ -1792,10 +1810,11 @@ async function refrescarAsesoria(forzar) {
   const d = S.aseDatos[mes];
   if (d && !forzar && Date.now() - d._fresco < 30000) return;
   try {
-    const r = await api('asesoria', { mes }); r._fresco = Date.now(); S.aseDatos[mes] = r;
+    const marca=marcaLectura(),r = await api('asesoria', { mes,...(forzar?{fresco:true}:{}) }); if(!lecturaVigente(marca))return; r._fresco = Date.now(); S.aseDatos[mes] = r;
     if (S.tab === 'asesoria' && S.aseMes === mes) pintarAsesoria();
   } catch (e) {
-    if (S.tab === 'asesoria') $('#main').innerHTML = `<div class="vacio">${esc(/Acci[oó]n desconocida/.test(e.message) ? 'Actualiza el código de Apps Script para usar la hoja de la asesoría.' : /no existe la hoja/i.test(e.message) || /_Maestro|_Codigos/.test(e.message) ? e.message : e.message)}</div>`;
+    if(S.tab==='asesoria'&&S.aseMes===mes&&d){toast('No se pudo actualizar; se muestran los últimos datos disponibles.',true);return;}
+    if (S.tab === 'asesoria'&&S.aseMes===mes) $('#main').innerHTML = `<div class="vacio">${esc(/Acci[oó]n desconocida/.test(e.message) ? 'Actualiza el código de Apps Script para usar la hoja de la asesoría.' : /no existe la hoja/i.test(e.message) || /_Maestro|_Codigos/.test(e.message) ? e.message : e.message)}</div>`;
   }
 }
 const nfA = (n, dec = 2) => Math.abs(n) < 0.005 ? '' : n.toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: dec });
