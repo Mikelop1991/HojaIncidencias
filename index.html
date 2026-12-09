@@ -775,7 +775,7 @@ const store = {
   getJ(k){ try{ return JSON.parse(this.get(k)) }catch(e){ return null } },
   setJ(k,v){ try{return this.set(k, JSON.stringify(v))}catch(e){return false} }
 };
-function guardarCache(){ if (S.codigo) store.setJ('inc_cache_'+S.codigo, { user:S.user, datos:S.datos, mis:S.mis }); }
+function guardarCache(){ if(S.codigo){const t=performance.now(),ok=store.setJ('inc_cache_'+S.codigo,{user:S.user,datos:S.datos,mis:S.mis});metricas.registrar('Caché local',performance.now()-t,ok);} }
 let falloCola=false;
 function guardarCola(){ falloCola=!!S.codigo&&!store.setJ('inc_cola_'+S.codigo,S.cola); if(typeof estadoConexion==='function')estadoConexion(); return !falloCola; }
 function rechazadosLocales(){return S.codigo?(store.getJ('inc_rechazos_'+S.codigo)||[]):[]}
@@ -1496,8 +1496,11 @@ function pintarResumen() {
   const tasa = A.t.viajes + A.t.aus ? A.t.aus / (A.t.viajes + A.t.aus) * 100 : 0;
   const kmResp = respL.reduce((a,x)=>a+x.km,0), peajesResp = respL.reduce((a,x)=>a+x.peajes,0);
   // por mes (toda la temporada)
-  const porMes = R.meses.map(m => { const x = agregar(R,[m]).t; return { m, aus:x.aus, sust:x.sust }; });
-  const tendencia=R.meses.map(m=>{const t=agregar(R,[m]).t,rr=R.resp.filter(r=>r[0]===m);return {m,km:t.km+rr.reduce((a,r)=>a+Number(r[2]||0),0),peajes:t.peajes+rr.reduce((a,r)=>a+Number(r[5]||0),0),aus:t.aus,sust:t.sust}});
+  const totalesMes=new Map(R.meses.map(m=>[m,agregar(R,[m]).t]));
+  const responsablesMes=new Map();
+  R.resp.forEach(r=>{const t=responsablesMes.get(r[0])||{km:0,peajes:0};t.km+=Number(r[2]||0);t.peajes+=Number(r[5]||0);responsablesMes.set(r[0],t);});
+  const porMes=R.meses.map(m=>{const x=totalesMes.get(m);return {m,aus:x.aus,sust:x.sust};});
+  const tendencia=R.meses.map(m=>{const t=totalesMes.get(m),rr=responsablesMes.get(m)||{km:0,peajes:0};return {m,km:t.km+rr.km,peajes:t.peajes+rr.peajes,aus:t.aus,sust:t.sust};});
 
   // zonas
   const MET = { aus:['Ausencias',z=>z.aus,2], sust:['Sustituciones',z=>z.sust,2], tasa:['% ausencia',z=>z.viajes+z.aus? z.aus/(z.viajes+z.aus)*100:0,1], km:['Km especiales',z=>z.km,0], peajes:['Peajes €',z=>z.peajes,2] };
@@ -1595,7 +1598,12 @@ function pintarResumen() {
 /* ---------- informe en PDF ----------
    En ordenador y Android se usa la impresión del navegador (mejor calidad).
    En iPhone (y cuando falla) el PDF se genera dentro de la app y se abre el menú Compartir. */
-const cargarScript = src => new Promise((ok, ko) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = () => ko(new Error('No se pudo cargar ' + src)); document.head.appendChild(t); });
+const libreriasEnCurso=new Map();
+const cargarScript=src=>{
+ if(libreriasEnCurso.has(src))return libreriasEnCurso.get(src);
+ const p=new Promise((ok,ko)=>{const t=document.createElement('script');t.src=src;t.async=true;t.onload=ok;t.onerror=()=>{t.remove();ko(new Error('No se pudo cargar '+src));};document.head.appendChild(t);});
+ libreriasEnCurso.set(src,p);p.catch(()=>{if(libreriasEnCurso.get(src)===p)libreriasEnCurso.delete(src);});return p;
+};
 async function exportarPDF(nomPer) {
   if (!esIOS() && !(window.google && google.script)) { window.print(); return; }
   const btn = $('#btnPdf'); const txt = btn.innerHTML; btn.disabled = true; btn.innerHTML = 'Generando PDF…';
