@@ -613,6 +613,20 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
 #menu .hoja{border-radius:24px 24px 0 0}
 #menu .btn{min-height:48px}
 @media(max-width:899px){.panel-mensual{margin-top:8px}.mon{min-height:78px}.revision-filtros button{min-height:40px}.grupo{min-height:42px}}
+
+/* v31: ficha adaptada al perfil de desplazamiento */
+#ficha .f-sin-viajes .f-contexto{grid-template-columns:repeat(3,minmax(0,1fr))}
+#ficha .f-sin-viajes .f-context-main{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#ficha .f-sin-viajes .f-estado{margin:0;text-align:right}
+#ficha .f-sin-viajes .f-viajes{grid-column:1/-1;padding:13px 16px}
+#ficha .f-sin-viajes .f-incidencias .campo{min-height:64px}
+#ficha .f-sin-viajes .sinviajes summary{display:flex;align-items:center;gap:12px;min-height:44px}
+.f-excepcional-icon{width:34px;height:34px;border-radius:10px;background:var(--fondo);color:var(--texto-azul);display:grid;place-items:center;font-size:23px;flex:none}
+.sinviajes summary b{display:block;font-size:14px}
+.sinviajes summary small{display:block;color:var(--gris);font-size:12px;margin-top:3px}
+.f-chevron{margin-left:auto;color:var(--gris);font-size:23px}
+.sinviajes[open] .f-chevron{transform:rotate(180deg)}
+@media(min-width:900px){#ficha .f-sin-viajes .f-contexto{grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr))}#ficha .f-sin-viajes .f-context-main{grid-column:auto;display:block}#ficha .f-sin-viajes .f-estado{text-align:left;margin-top:6px}#ficha .f-sin-viajes .f-observaciones{grid-column:auto;align-self:stretch}#ficha .f-sin-viajes .f-observaciones textarea{min-height:180px}}
 </style>
 </head>
 <body>
@@ -677,7 +691,7 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
   </div>
   <button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v30</p>
+  <button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v31</p>
 </div></div>
 
 <div id="toast"></div>
@@ -1207,12 +1221,15 @@ function pintarFicha() {
   const conteo = [0,0,0,0,0]; hab.forEach(h => { if (F.sel.has(h.d)) conteo[h.wd]++; });
   const sinMarcar = hab.filter(h => m.fijos.includes(h.wd) && !fest[h.d] && !F.sel.has(h.d)).length;
   const propuesta = !Array.isArray(m.dias);
-  const sinViajes = !m.km && !m.fijos.length && !conteo.some(Boolean);
+  const sinViajes = !tieneViajes(m);
+  const cuerpoFicha = $('#fCuerpo');
+  cuerpoFicha.classList.toggle('f-sin-viajes', sinViajes);
+  const excepcionalAbierto = F.viajesAbiertos || F.sel.size > 0;
 
   $('#fCuerpo').innerHTML = `
-    <div class="f-contexto"><div class="f-context-main"><small>REVISIÓN DEL MES</small><div class="f-estado">${F.sucio?'Cambios sin guardar':({guardado:'✓ Confirmado',pendiente:'Pendiente de revisión',enhoja:'En hoja · revisar',enviando:'Pendiente de sincronizar',error:'⚠ Revisar envío'}[m.estado]||'Revisión mensual')}</div></div><div class="f-metric"><small>Viajes</small><b>${F.sel.size}</b></div><div class="f-metric"><small>Km viajes</small><b>${fmt(Math.round(conteo.reduce((a,c,i)=>a+c*(m.km?.[i]||0),0)*10)/10)}</b></div></div>
+    <div class="f-contexto"><div class="f-context-main"><small>REVISIÓN DEL MES</small><div class="f-estado">${F.sucio?'Cambios sin guardar':({guardado:'✓ Confirmado',pendiente:'Pendiente de revisión',enhoja:'En hoja · revisar',enviando:'Pendiente de sincronizar',error:'⚠ Revisar envío'}[m.estado]||'Revisión mensual')}</div></div>${sinViajes ? [['ausencias','Ausencias'],['sust','Sustituciones'],['partidos','Liga']].map(([k,t])=>`<div class="f-metric"><small>${t}</small><b data-f-resumen="${k}">${esc(fmt(F.v[k])||'0')}</b></div>`).join('') : `<div class="f-metric"><small>Viajes</small><b>${F.sel.size}</b></div><div class="f-metric"><small>Km viajes</small><b>${fmt(Math.round(conteo.reduce((a,c,i)=>a+c*(m.km?.[i]||0),0)*10)/10)}</b></div>`}</div>
     <div class="tarjeta f-viajes">
-      ${sinViajes ? `<details class="sinviajes"><summary><h3 style="display:inline">🚗 Viajes</h3> <span class="ayuda">· No tiene km por viaje: no hay viajes que marcar. <u>Marcar igualmente</u></span></summary>` : ''}
+      ${sinViajes ? `<details class="sinviajes" ${excepcionalAbierto?'open':''}><summary><span class="f-excepcional-icon">+</span><span><b>Desplazamientos excepcionales${F.sel.size?' · '+F.sel.size+' días':''}</b><small>Sin desplazamientos habituales. Abre el calendario si necesitas registrar alguno.</small></span><span class="f-chevron" aria-hidden="true">⌄</span></summary>` : ''}
       ${sinViajes ? '' : `<div class="f-seccion"><span class="f-num">01</span><h3>Viajes del mes</h3></div>`}
       <p class="ayuda">${sinViajes ? 'Solo si este mes ha hecho algún viaje con desplazamiento.' : propuesta
         ? (m.estado==='enhoja' ? 'Marcado a partir de lo que ya había en la hoja. Revisa y guarda.' : 'Toca cada día que haya hecho viaje: cada día marcado es un viaje que se paga en km. Los recuadros con borde son sus días habituales.')
@@ -1226,7 +1243,7 @@ function pintarFicha() {
     </div>
 
     <div class="tarjeta f-incidencias">
-      <div class="f-seccion"><span class="f-num">02</span><h3>Incidencias</h3></div><p class="ayuda">Introduce las cantidades del mes. Ausencias y sustituciones admiten decimales.</p>
+      <div class="f-seccion"><span class="f-num">${sinViajes?'01':'02'}</span><h3>Incidencias</h3></div><p class="ayuda">Introduce las cantidades del mes. Ausencias y sustituciones admiten decimales.</p>
       ${paso('partidos','Partidos de liga','')}
       ${paso('ausencias','Ausencias','Días que no fue')}
       ${paso('sust','Sustituciones','Veces que cubrió a otro')}
@@ -1237,7 +1254,7 @@ function pintarFicha() {
     </div>
 
     <div class="tarjeta f-observaciones">
-      <div class="f-seccion"><span class="f-num">03</span><h3>Observaciones e historial</h3></div>
+      <div class="f-seccion"><span class="f-num">${sinViajes?'02':'03'}</span><h3>Observaciones e historial</h3></div>
       <p class="ayuda">Motivo de la ausencia, a quién sustituye y qué día, etc.</p>
       <div class="chips">${['Sustituye a ','Falta el ','Formación ','Comparte coche'].map(c=>`<button class="chip" data-chip="${c}">${c.trim()}…</button>`).join('')}</div>
       <textarea id="obs" placeholder="Ej.: Sustituye a Víctor en Griseras el 3/11" ${bloq(dm)?'disabled':''}>${esc(F.v.obs)}</textarea>
@@ -1246,8 +1263,9 @@ function pintarFicha() {
     </div>`;
 
   const cuerpo = $('#fCuerpo');
+  if(sinViajes){const viajes=cuerpo.querySelector('.f-viajes');cuerpo.appendChild(viajes);const det=viajes.querySelector('details');det.ontoggle=()=>{F.viajesAbiertos=det.open;};}
   cuerpo.querySelectorAll('.dia').forEach(b => b.onclick = () => {
-    const d = +b.dataset.d; F.sel.has(d) ? F.sel.delete(d) : F.sel.add(d); F.sucio = true;
+    const d = +b.dataset.d; if(sinViajes)F.viajesAbiertos=true; F.sel.has(d) ? F.sel.delete(d) : F.sel.add(d); F.sucio = true;
     const y = $('#ficha').scrollTop; pintarFicha(); $('#ficha').scrollTop = y;
     if (navigator.vibrate) navigator.vibrate(8);
   });
@@ -1257,7 +1275,7 @@ function pintarFicha() {
     F.v[f] = Math.max(0, Number(((aNum(F.v[f])||0) + delta).toFixed(10))); F.sucio = true;
     const y = $('#ficha').scrollTop; pintarFicha(); $('#ficha').scrollTop = y;
   });
-  cuerpo.querySelectorAll('.num').forEach(i => i.oninput = () => { F.v[i.dataset.f] = i.value; F.sucio = true; const e=cuerpo.querySelector('.f-estado');if(e)e.textContent='Cambios sin guardar'; });
+  cuerpo.querySelectorAll('.num').forEach(i => i.oninput = () => { F.v[i.dataset.f] = i.value; F.sucio = true; const e=cuerpo.querySelector('.f-estado');if(e)e.textContent='Cambios sin guardar'; const k=cuerpo.querySelector('[data-f-resumen="'+i.dataset.f+'"]');if(k)k.textContent=i.value||'0'; });
   const obs = $('#obs'); obs.oninput = () => { F.v.obs = obs.value; F.sucio = true; const e=cuerpo.querySelector('.f-estado');if(e)e.textContent='Cambios sin guardar'; };
   cuerpo.querySelectorAll('[data-chip]').forEach(c => c.onclick = () => {
     obs.value = (obs.value.trim() ? obs.value.trim() + '. ' : '') + c.dataset.chip; F.v.obs = obs.value; F.sucio = true; const e=cuerpo.querySelector('.f-estado');if(e)e.textContent='Cambios sin guardar';
