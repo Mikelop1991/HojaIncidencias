@@ -9,7 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Incidencias">
 <title>Incidencias Escuela 26-27</title>
 <script src="config.js?v=9"></script>
-<script src="js/core-v38.js"></script>
+<link rel="preload" href="js/core-v38.js" as="script">
+<link rel="preload" href="js/infra-v40.js" as="script">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
@@ -736,7 +737,7 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
   </div>
   <div class="menu-label">DATOS Y SINCRONIZACIÓN</div><button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v39</p>
+  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v40</p>
 </div></div>
 
 <div id="toast"></div>
@@ -747,6 +748,8 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
   <div class="acc"><button class="si oculto" id="instSi">Instalar</button><button class="no" id="instNo">Ahora no</button></div>
 </div>
 
+<script src="js/core-v38.js"></script>
+<script src="js/infra-v40.js"></script>
 <script>
 /* ============================================================
    CONFIGURACIÓN — pega aquí la URL de la implementación web
@@ -755,6 +758,7 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
    ============================================================ */
 const API_URL = window.API_URL || '';
 const {tieneViajes,mismaOperacion,estadoRevision,diasHabiles,seleccionInicial,fmt,aNum,validarImportes,agregar,nfA,celdaCopia,crearMetricas,crearLecturas}=window.IncidenciasCore;
+const {crearAlmacen,crearTransporte,exportarAsesoria}=window.IncidenciasInfra;
 const metricas=crearMetricas(()=>performance.now());
 let consultasReutilizadas=0;
 
@@ -768,13 +772,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- almacenamiento (puede fallar en algunos navegadores) */
-const store = {
-  get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } },
-  set(k,v){ try{ localStorage.setItem(k,v); return true }catch(e){ return false } },
-  del(k){ try{ localStorage.removeItem(k) }catch(e){} },
-  getJ(k){ try{ return JSON.parse(this.get(k)) }catch(e){ return null } },
-  setJ(k,v){ try{return this.set(k, JSON.stringify(v))}catch(e){return false} }
-};
+const store=crearAlmacen(()=>window.localStorage);
 function guardarCache(){ if(S.codigo){const t=performance.now(),ok=store.setJ('inc_cache_'+S.codigo,{user:S.user,datos:S.datos,mis:S.mis});metricas.registrar('Caché local',performance.now()-t,ok);} }
 let falloCola=false;
 function guardarCola(){ falloCola=!!S.codigo&&!store.setJ('inc_cola_'+S.codigo,S.cola); if(typeof estadoConexion==='function')estadoConexion(); return !falloCola; }
@@ -819,25 +817,7 @@ const marcaLectura=()=>({codigo:S.codigo,revision:revisionDatos});
 const lecturaVigente=m=>m.codigo===S.codigo&&m.revision===revisionDatos;
 function invalidarInformes(){revisionDatos++;if(S.resumen)S.resumen._fresco=0;Object.values(S.aseDatos||{}).forEach(d=>{if(d)d._fresco=0;});}
 const api=crearLecturas((action,params)=>metricas.medir('API · '+action,()=>apiDirecta(action,params)),()=>[S.codigo,revisionDatos],()=>consultasReutilizadas++);
-function apiDirecta(action, params = {}) {
-  const body = Object.assign({ action, codigo: S.codigo }, params);
-  const fallo = (m, red) => { m = String(m || ''); const e = new Error(m.replace(/^OCUPADO: /, '')); e.red = !!red; e.ocupado = /^OCUPADO/.test(m); return e; };
-  if (window.google && google.script && google.script.run) {
-    return new Promise((ok, ko) => google.script.run
-      .withSuccessHandler(r => { try{const j=JSON.parse(r);if(!j||typeof j.ok!=='boolean')throw Error('Respuesta inválida');j.ok?ok(j.data):ko(fallo(j.error));}catch(e){ko(fallo('Respuesta incompleta del servidor.',true));} })
-      .withFailureHandler(e => ko(fallo(e && e.message || 'Error de conexión', true)))
-      .apiRun(action, JSON.stringify(body)));
-  }
-  if (window.API_MOCK) return window.API_MOCK(body);
-  if (!API_URL) return Promise.reject(fallo('La app aún no está conectada a la hoja (falta la URL en config.js).'));
-  // si Google no responde en 75 s se corta y se reintenta (antes se podía quedar «Enviando…» para siempre)
-  const ctl = window.AbortController ? new AbortController() : null, t = ctl && setTimeout(() => ctl.abort(), 75000);
-  return fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body), signal: ctl && ctl.signal })
-    .then(async r=>{if(!r.ok)throw fallo('Error de conexión HTTP '+r.status,true);try{return await r.json();}catch(e){throw fallo('Respuesta incompleta del servidor. Se reintentará.',true);}})
-    .catch(e=>{if(e.red)throw e;throw fallo('Sin conexión o el Excel tarda en responder. Se reintentará solo.',true);})
-    .then(j=>{if(!j||typeof j.ok!=='boolean')throw fallo('Respuesta no válida del servidor.',true);if(!j.ok)throw fallo(j.error);return j.data;})
-    .finally(()=>clearTimeout(t));
-}
+const apiDirecta=crearTransporte({env:window,obtenerCodigo:()=>S.codigo,url:API_URL});
 
 function toast(msg, mal) {
   const t = $('#toast'); t.textContent = msg; t.className = 'si' + (mal ? ' mal' : '');
@@ -858,7 +838,7 @@ function avatarMon(m, cls) {
   const sl = slugMon(m), anillo = cls ? '' : ' anillo-' + (m.estado || 'pendiente');
   return S.fotosMon.has(sl) ? `<img class="${cls||'av'} foto${anillo}" src="fotos/monitores/${sl}.jpg" alt="" loading="lazy" decoding="async">` : `<div class="${cls||'av'}${anillo}">${esc(iniciales(m))}</div>`;
 }
-function imgMini(nombre){ return `<img class="mini" src="${fotoDe(nombre)}" alt="" onerror="this.remove()">`; }
+function imgMini(nombre){ return `<img class="mini" src="${fotoDe(nombre)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`; }
 
 /* ======================= LOGIN ======================= */
 function mostrarApp() {
@@ -1906,12 +1886,11 @@ function ligarAse() {
   const main = $('#main');
   main.querySelectorAll('[data-am]').forEach(b => b.onclick = () => { S.aseMes = b.dataset.am; pintarAsesoria(); refrescarAsesoria(); });
   const d = S.aseDatos[aseMesPorDefecto()]; if (!d) return;
-  $('#aseCopiar').onclick = () => copiar(d.filas.map(r => r.slice(2).map(celdaCopia).join('\t')).join('\n'), `Copiadas ${d.filas.length} filas · pega en D8`);
-  $('#aseCopiarTodo').onclick = () => copiar(d.filas.concat(d.extras).map(r => [r[0], r[1]].concat(r.slice(2).map(celdaCopia)).join('\t')).join('\n'), 'Copiado con código y nombre');
+  $('#aseCopiar').onclick = () => copiar(exportarAsesoria(d,'d8',celdaCopia), `Copiadas ${d.filas.length} filas · pega en D8`);
+  $('#aseCopiarTodo').onclick = () => copiar(exportarAsesoria(d,'completo',celdaCopia), 'Copiado con código y nombre');
   $('#aseCsv').onclick = () => {
-    const cab = 'Código;Nombre;397 - Plus Tra;285 - Sábados;265 - Ausencias;219 - Complemento;214 - Kilometraje;606 - Peajes';
-    const txt = '﻿' + [cab].concat(d.filas.concat(d.extras).map(r => [r[0], '"' + String(r[1]).replace(/"/g,'""') + '"'].concat(r.slice(2).map(celdaCopia)).join(';'))).join('\r\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type:'text/csv;charset=utf-8' })); a.download = `Asesoria ${d.mes}.csv`; document.body.appendChild(a); a.click(); a.remove();
+    const txt=exportarAsesoria(d,'csv',celdaCopia);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type:'text/csv;charset=utf-8' })); a.download = `Asesoria ${d.mes}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
   $('#aseLista').onclick = () => modalLista();
   const bus = $('#aseBuscar'); bus.oninput = () => { S.aseFiltro=bus.value;clearTimeout(bus._t);bus._t=setTimeout(()=>{if($('#aseBuscar')!==bus||S.tab!=='asesoria')return;const pos=bus.selectionStart,foco=document.activeElement===bus;pintarAsesoria();const nb=$('#aseBuscar');if(foco&&nb){nb.focus();nb.setSelectionRange(pos,pos);}},120); };
