@@ -645,6 +645,28 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
 #ficha .cal-resumen{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:8px 10px;background:var(--fondo);border-radius:10px;font-size:12px;color:var(--gris)}
 #ficha .cal-resumen b{color:var(--texto-azul)}
 
+
+/* v35 · experiencia de gestión unificada */
+.mon-sin-viajes{color:var(--gris);font-size:11px;line-height:1.35}
+.mon .inc-mini:empty{display:none}.mon .estado.pendiente{border:1px solid var(--linea)}
+.control-head{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(125deg,#14213b,#263d65);color:white;padding:18px;border-radius:16px;margin-bottom:12px}
+.control-head h3{font-size:clamp(19px,3vw,26px);margin:6px 0}.control-head span{font-size:12px;color:#cbd5e1}
+.control-head .panel-ring{width:82px;height:82px}.control-head .panel-ring>div{width:68px;height:68px}.control-head .panel-ring b{font-size:21px}
+.revision-grid div{border:1px solid var(--linea);background:var(--fondo)}.revision-grid div:first-child b{color:var(--verde)}
+.control-zonas{margin:14px 0}.control-zonas h4{margin:0 0 10px;font-size:14px}
+.control-zona{display:grid;grid-template-columns:minmax(90px,1fr) minmax(70px,2fr) 58px;align-items:center;gap:10px;padding:8px 0;font-size:12px}
+.control-zona .barra{margin:0;height:8px}.control-zona b{text-align:right;font-variant-numeric:tabular-nums}
+.mis-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.mis .campo{min-height:68px}.mis .paso{background:var(--fondo);padding:3px;border-radius:12px}.mis .paso button{background:var(--card);height:44px}.mis textarea{background:var(--fondo);min-height:160px}
+.ase-export{padding:18px}.ase-export .ase-nota{margin-bottom:0}.ase-preview-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.ase-preview-title span{color:var(--gris);font-size:12px}
+.ase-filtros{display:flex;gap:8px;flex-wrap:wrap}.ase-filtros input{flex:1;min-width:140px}.ase-filtros select{max-width:100%;border:1px solid var(--linea);background:var(--fondo);border-radius:10px;padding:10px}
+.tabla td.importe-activo{font-weight:750;color:var(--texto-azul)}.tabla td.cero{color:var(--gris);opacity:.65}
+.mes.mes-cerrado:not(.on){opacity:.75;border-style:dashed}.mes.mes-abierto:not(.on)::after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:#71dba0;margin-left:7px;vertical-align:2px}
+.menu-titulo{display:flex;align-items:center;justify-content:space-between}.menu-titulo h2{margin:0 0 12px;font-size:23px}.menu-titulo button{font-size:27px;width:44px;height:44px}
+.menu-label{font-size:10px;letter-spacing:.1em;color:var(--gris);font-weight:800;margin:18px 0 8px}
+#menu .hoja{max-height:90dvh;overflow:auto}
+@media(min-width:900px){header{padding-top:8px}.meses{padding:8px 0}.tabs{gap:14px}.tab{display:flex;align-items:center;gap:8px;padding:9px 12px}.tab svg{display:block;width:17px;height:17px}#menu{align-items:center;justify-content:center}#menu .hoja{max-width:520px;border-radius:24px;padding:24px}.mis-stats>div{padding:15px}.ase-filtros select{min-width:220px}}
+@media(max-width:899px){.tabs{background:var(--card);border-top:1px solid var(--linea);box-shadow:0 -4px 18px #0001}.tabs .tab{color:var(--gris);border:0;border-radius:10px}.tabs .tab.on{background:var(--rojo-suave);color:var(--c-aus)}.mis-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ase-export .ase-btns button{min-width:100%;}.ase-preview-title{align-items:flex-start;flex-direction:column}}
+@media print{.ase-export{display:none}}
 </style>
 </head>
 <body>
@@ -703,13 +725,13 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
 <div id="fondoFicha"></div>
 
 <div id="menu" class="oculto"><div class="hoja">
-  <p id="menuInfo"></p>
+  <div class="menu-titulo"><h2>Ajustes</h2><button id="cerrarMenu" aria-label="Cerrar ajustes">×</button></div><p id="menuInfo"></p><div class="menu-label">APARIENCIA</div>
   <div class="temas" role="radiogroup" aria-label="Tema">
     <button data-tema="auto">🌓 Automático</button><button data-tema="claro">☀️ Día</button><button data-tema="oscuro">🌙 Noche</button>
   </div>
-  <button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div>
+  <div class="menu-label">DATOS Y SINCRONIZACIÓN</div><button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v34</p>
+  <button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v35</p>
 </div></div>
 
 <div id="toast"></div>
@@ -923,7 +945,7 @@ $('#conexion').onclick = () => {
 /* ======================= CABECERA ======================= */
 function pintarMeses() {
   const c = $('#meses');
-  c.innerHTML = S.user.meses.map(m => `<button class="mes ${m===S.mes?'on':''}" data-m="${m}">${m}${S.user.cerrados.includes(m)?'<span class="cand">🔒</span>':''}</button>`).join('');
+  c.innerHTML = S.user.meses.map(m => `<button class="mes ${m===S.mes?'on':''} ${S.user.cerrados.includes(m)?'mes-cerrado':'mes-abierto'}" data-m="${m}" aria-label="${m}, ${S.user.cerrados.includes(m)?'cerrado':'abierto'}">${m}${S.user.cerrados.includes(m)?'<span class="cand">🔒</span>':''}</button>`).join('');
   c.querySelectorAll('.mes').forEach(b => b.onclick = () => { S.mes = b.dataset.m; store.set('inc_mes', S.mes); S.filtro=''; pintarMeses(); cargar(); });
   const on = c.querySelector('.on'); if (on) on.scrollIntoView({inline:'center', block:'nearest'});
 }
@@ -976,7 +998,7 @@ function pintarLista() {
   const total = d.monitores.length, hechos = d.monitores.filter(m => m.estado === 'guardado').length;
   const f = S.filtro.toLowerCase();
   const modo=S.revisionFiltro||'todos';
-  const lista = d.monitores.filter(m => (!f || `${m.nombre} ${m.ap1} ${m.ap2}`.toLowerCase().includes(f)) && (modo==='todos'||(modo==='pendientes'&&m.estado!=='guardado')||(modo==='hechos'&&m.estado==='guardado')||(modo==='incidencias'&&['ausencias','sust','km','peajes','partidos'].some(k=>Number(m.datos?.[k])!==0&&Number.isFinite(Number(m.datos?.[k]))))));
+  const lista = d.monitores.filter(m => (!f || `${m.nombre} ${m.ap1} ${m.ap2}`.toLowerCase().includes(f)) && (modo==='todos'||(modo==='pendientes'&&m.estado!=='guardado')||(modo==='hechos'&&m.estado==='guardado')||(modo==='incidencias'&&(['ausencias','sust','km','peajes','partidos'].some(k=>Number(m.datos?.[k])!==0&&Number.isFinite(Number(m.datos?.[k])))||!!String(m.datos?.obs||'').trim()))));
   const rapidos = bloq(d) ? [] : lista.filter(m => m.estado === 'pendiente' && !tieneViajes(m) && !['partidos','ausencias','sust','km','peajes'].some(k=>Number(m.datos?.[k])) && !String(m.datos?.obs||'').trim());
   const aviso = avisoCierre(d) + avisoPendientes(d);
   main.innerHTML = `
@@ -1001,12 +1023,12 @@ function pintarLista() {
         ${avatarMon(m)}
         <div class="info">
           <div class="nom">${esc(m.nombre)} ${esc(m.ap1)} ${esc(m.ap2)}</div>
-          <div class="sub">${DIAS_CORTOS.map((x,i)=> m.km && m.km[i]
+          <div class="sub">${tieneViajes(m)?DIAS_CORTOS.map((x,i)=> m.km && m.km[i]
             ? `<span class="dk"><span class="d ${m.fijos.includes(i)?'fijo':''}">${x}</span><small>${String(m.km[i]).replace('.',',')} km</small></span>`
-            : `<span class="d ${m.fijos.includes(i)?'fijo':''}">${x}</span>`).join('')}</div>
+            : `<span class="d ${m.fijos.includes(i)?'fijo':''}">${x}</span>`).join('') : `<span class="mon-sin-viajes">${['ausencias','sust','km','peajes','partidos'].some(k=>Number(m.datos?.[k]))||String(m.datos?.obs||'').trim()?'Sin desplazamientos habituales':'Sin incidencias registradas · sin viajes habituales'}</span>`}</div>
           <div class="inc-mini">${[['ausencias','Aus.'],['sust','Sust.'],['km','Km'],['peajes','€'],['partidos','Liga']].filter(([k])=>Number(m.datos?.[k])).map(([k,t])=>`<span>${t} ${esc(fmt(m.datos[k]))}</span>`).join('')}</div>
         </div>
-        ${m.estado !== 'pendiente' ? `<span class="estado ${m.estado}">${{guardado:'✓ Hecho',pendiente:'Pendiente',enhoja:'En hoja',enviando:'↑ Enviando',error:'⚠ Error'}[m.estado]}</span>` : ''}
+        ${m.estado ? `<span class="estado ${m.estado}">${{guardado:'✓ Hecho',pendiente:'Pendiente',enhoja:'En hoja',enviando:'↑ Enviando',error:'⚠ Error'}[m.estado]}</span>` : ''}
         ${rapido ? `<button class="rapido" data-ok="${esc(m.key)}" aria-label="Todo OK, sin incidencias" title="Todo OK, sin incidencias">✓</button>` : ''}
       </div>${rapido ? '</div>' : ''}`; }).join('') || '<div class="vacio">No hay monitores.</div>'}
     </div>
@@ -1106,8 +1128,8 @@ function estadoRevision(lista){
 function pendientesDe(d) { const r=estadoRevision(Object.values(d.grupos||{}).flat());return r.total-r.guardado; }
 function panelRevision(mes){
  const d=S.datos[mes];if(!d)return '<div class="tarjeta noprint"><h3>Control previo al cierre</h3><p class="ayuda">No hay información del mes cargada. Actualiza los datos antes de cerrar.</p></div>';
- const r=estadoRevision(Object.values(d.grupos||{}).flat()), edad=Date.now()-(d._fresco||0), rech=rechazadosLocales().filter(x=>x.operacion.params.mes===mes).length;
- return `<div class="tarjeta noprint revision-cierre"><h3>Control previo al cierre · ${esc(mes)}</h3><p class="ayuda">Estado de las confirmaciones según la última descarga de este dispositivo. No incluye operaciones offline de otros responsables.</p><div class="revision-grid"><div><b>${r.guardado}/${r.total}</b><span>Confirmados</span></div><div><b>${r.pendiente+r.enhoja}</b><span>Por revisar</span></div><div><b>${r.enviando}</b><span>Enviando</span></div><div><b>${r.error}</b><span>Con error</span></div></div><p class="ayuda">${rech?'Hay '+rech+' envíos rechazados en este dispositivo. ':''}${edad>60000?'Los datos pueden no estar al día.':'Datos descargados hace menos de un minuto.'}</p><button class="btn sec" id="revisionActualizar">Comprobar el mes en el Excel</button></div>`;
+ const r=estadoRevision(Object.values(d.grupos||{}).flat()), zonas=Object.entries(d.grupos||{}).map(([g,l])=>({g,...estadoRevision(l)})), pct=r.total?Math.round(r.guardado/r.total*100):0, edad=Date.now()-(d._fresco||0), rech=rechazadosLocales().filter(x=>x.operacion.params.mes===mes).length;
+ return `<div class="tarjeta noprint revision-cierre"><div class="control-head"><div><div class="panel-eyebrow">ADMINISTRACIÓN · SEGUIMIENTO</div><h3>Control mensual · ${esc(mes)}</h3><span>${r.total} registros de monitores</span></div><div class="panel-ring" style="--pct:${pct}%"><div><b>${pct}%</b><small>Confirmado</small></div></div></div><p class="ayuda">Estado de las confirmaciones según la última descarga de este dispositivo. No incluye operaciones offline de otros responsables.</p><div class="revision-grid"><div><b>${r.guardado}/${r.total}</b><span>Confirmados</span></div><div><b>${r.pendiente+r.enhoja}</b><span>Por revisar</span></div><div><b>${r.enviando}</b><span>Enviando</span></div><div><b>${r.error}</b><span>Con error</span></div></div><div class="control-zonas"><h4>Progreso por zona</h4>${zonas.map(z=>`<div class="control-zona"><span>${esc(titulo(z.g))}</span><div class="barra"><i style="width:${z.total?z.guardado/z.total*100:0}%"></i></div><b>${z.guardado}/${z.total}</b></div>`).join('')}</div><p class="ayuda">${rech?'Hay '+rech+' envíos rechazados en este dispositivo. ':''}${edad>60000?'Los datos pueden no estar al día.':'Datos descargados hace menos de un minuto.'}</p><button class="btn sec" id="revisionActualizar">Comprobar el mes en el Excel</button></div>`;
 }
 function ligarRevision(mes){
  const b=$('#revisionActualizar');if(!b)return;
@@ -1408,7 +1430,7 @@ function pintarMisDatos(d) {
   main.innerHTML = `
     ${sel}
     ${bloq(d) ? `<div class="aviso">🔒 ${esc(S.mes)} está cerrado.</div>` : d.cerrado ? `<div class="aviso">🔒 ${esc(S.mes)} cerrado para los responsables · tú puedes editar.</div>` : ''}
-    <div class="mis"><div class="tarjeta">
+    <section class="panel-mensual mis-panel"><div class="panel-eyebrow">ESCUELAS · RESPONSABLE</div><div class="panel-top"><div><h2>Mis datos</h2><p>${esc(d.responsable)} · ${esc(S.mes)}</p></div></div><div class="panel-stats mis-stats">${[['mKm','Kilómetros',v.km],['o-partidos','Liga',v.partidos],['o-sust','Sustituciones',v.sust],['mPeajes','Peajes €',v.peajes]].map(([k,t,n])=>`<div><small>${t}</small><b data-m-resumen="${k}">${esc(fmt(n)||'0')}</b></div>`).join('')}</div></section><div class="mis"><div class="tarjeta">
       <h3>${esc(d.responsable)} · ${esc(S.mes)}</h3>
       <p class="ayuda">Tus propios kilómetros, partidos y sustituciones del mes.</p>
       <div class="campo"><div class="et">Km totales del mes</div><div class="sufijo"><input class="num" id="mKm" inputmode="decimal" value="${fmt(v.km)}" placeholder="0" ${dis}>km</div></div>
@@ -1429,6 +1451,9 @@ function pintarMisDatos(d) {
     const f = b.dataset.m, min = f === 'sust' ? -99 : 0;
     if(f==='sust'){const i=$('#o-sust');const n=aNum(i.value);if(i.value.trim()!==''&&n===null){toast('Introduce un número válido.',true);return;}v.sust=Math.max(min,Number(((n||0)+(+b.dataset.delta)).toFixed(10)));i.value=fmt(v.sust);}else{v[f]=Math.max(min,(v[f]||0)+(+b.dataset.delta));$('#o-'+f).textContent=v[f];}
   });
+  const actualizarMisResumen=()=>main.querySelectorAll('[data-m-resumen]').forEach(x=>{const el=document.getElementById(x.dataset.mResumen);if(el)x.textContent=(el.tagName==='INPUT'?el.value:el.textContent)||'0';});
+  main.querySelectorAll('#mKm,#mPeajes,#o-sust').forEach(el=>el.addEventListener('input',actualizarMisResumen));
+  main.querySelectorAll('[data-m]').forEach(el=>el.addEventListener('click',actualizarMisResumen));
   const g = $('#mGuardar');
   if (g) g.onclick = () => {
     const rawSust=$('#o-sust').value; v.sust=aNum(rawSust); if((rawSust.trim()!==''&&v.sust===null)||(v.sust!==null&&v.sust< -99)){toast('Comprueba las sustituciones.',true);return;}
@@ -1778,10 +1803,10 @@ function pintarAsesoria() {
   // estado de confirmación de los responsables
   const est = d.filas.map(r => estadoPersona(d, r[0]));
   const nOk = est.filter(e => e === 'ok').length, nPend = est.filter(e => e === 'pend').length;
-  const F = S.aseVista || 'importes', f = S.aseFiltro.toLowerCase();
+  const F = S.aseVista || 'importes', f = S.aseFiltro.toLowerCase(), tipo=S.aseTipo||'todos';
   const visibles = d.filas.map((r, i) => [r, est[i]]).filter(([r, e]) =>
     (F === 'todos' || (F === 'importes' && (r.slice(2).some(x => Math.abs(x) > 0.004) || e === 'rev')) || (F === 'revisar' && e === 'rev') || (F === 'pendientes' && e === 'pend'))
-    && (!f || String(r[1]).toLowerCase().includes(f) || String(r[0]).includes(f)));
+    && (!f || String(r[1]).toLowerCase().includes(f) || String(r[0]).includes(f)) && (tipo==='todos'||Math.abs(Number(r[Number(tipo)+2])||0)>0.004));
   const nombres = d.filas.map(r => `<option value="${esc(r[0])} · ${esc(r[1])}">`).join('');
   main.innerHTML = `
     ${chips}
@@ -1803,12 +1828,12 @@ function pintarAsesoria() {
       ${kpi((nfA(T[5])||'0')+' €','606 · Peajes','', 'var(--azul)')}
       ${kpi(String(con.length),'Personas con importes','', 'var(--azul)')}
     </div>
-    <div class="ase-btns">
+    <div class="tarjeta ase-export"><h3>Exportación para asesoría</h3><p class="ayuda">Los filtros de pantalla no modifican el orden ni el contenido de la exportación completa.</p><div class="ase-btns">
       <button class="pri" id="aseCopiar">📋 Copiar para la asesoría</button>
       <button id="aseCopiarTodo">Copiar con código y nombre</button>
       <button id="aseCsv">⬇ Descargar CSV</button>
     </div>
-    <p class="ase-nota">«Copiar para la asesoría» copia las 6 columnas (397 a 606) de las ${d.filas.length} personas en el orden de su hoja: pégalo en la celda <b>D8</b>.</p>
+    <p class="ase-nota">«Copiar para la asesoría» copia las 6 columnas (397 a 606) de las ${d.filas.length} personas en el orden de su hoja: pégalo en la celda <b>D8</b>.</p></div>
     ${pendientes.length || revisados.length ? `<details class="tarjeta recs avisos" ${pendientes.length ? 'open' : ''}><summary><span>🔎 Revisar</span><span class="${pendientes.length?'pill-pend pill-rojo':'al-dia'}">${pendientes.length || '✓ Todo revisado'}</span></summary>
       ${Object.entries(grupos).map(([t, l]) => `<h4>${esc(TIT[t] || t)} (${l.length})</h4><ul class="lav">${l.map(a => `<li><div><b class="rojo">${esc(a.persona)}</b>${a.grupo ? ' · ' + esc(titulo(a.grupo)) : ''}${t==='maestro'||t==='codigo'||t==='lista'?'':'<br><span>' + esc(a.texto) + '</span>'}</div><button class="okrev" data-rev="${esc(a.clave)}" data-per="${esc(a.persona)}" data-txt="${esc(a.texto)}">✓ Revisado</button></li>`).join('')}</ul>`).join('')}
       ${grupos.maestro ? '<p class="ase-nota" style="margin:0">Añade a los que no están en el Generador en la pestaña <b>_Maestro</b> de la Excel (nivel y km por viaje). Al corregirlo, pulsa ↻ Recalcular y desaparece de aquí.</p>' : ''}
@@ -1829,12 +1854,12 @@ function pintarAsesoria() {
         <span class="imp">${nfA(c.cantidad)} ${c.tipo === 'Plus distancia (km)' ? 'km' : '€'}</span><button data-cedit="${esc(c.id)}" aria-label="Editar" title="Editar">✎</button><button data-cdel="${esc(c.id)}" aria-label="Borrar" title="Borrar">✕</button></div>`).join('')}</div>
     </details>
     <div class="tarjeta">
-      <div class="ase-filtros"><input id="aseBuscar" placeholder="Buscar por nombre o código…" value="${esc(S.aseFiltro)}"></div>
+      <div class="ase-preview-title"><h3>Vista previa de importes</h3><span>${visibles.length} de ${d.filas.length} personas de la lista</span></div><div class="ase-filtros"><input id="aseBuscar" placeholder="Buscar por nombre o código…" value="${esc(S.aseFiltro)}"><select id="aseTipo" aria-label="Tipo de importe">${[['todos','Todos los conceptos'],['0','397 · Plus transporte'],['1','285 · Sábados'],['2','265 · Ausencias'],['3','219 · Complemento'],['4','214 · Kilometraje'],['5','606 · Peajes']].map(([k,t])=>`<option value="${k}" ${tipo===k?'selected':''}>${t}</option>`).join('')}</select></div>
       <div class="periodos" style="margin-bottom:8px">${[['importes','Con importes'],['revisar','Para revisar'],['pendientes','Sin confirmar'],['todos','Todos']].map(([k,t]) => `<button class="per ${F===k?'on':''}" data-av="${k}">${t}</button>`).join('')}</div>
       <div class="leyenda" style="margin:0 0 8px"><span><b class="rojo">Nombre</b> para revisar</span><span><b style="color:var(--verde)">✓ Nombre</b> confirmado por su responsable</span>${d.anterior ? `<span><i class="dif sube">▲</i><i class="dif baja">▼</i> respecto a ${esc(d.anterior.mes)}</span>` : ''}</div>
       <div class="tscroll"><table class="tabla">
         <thead><tr><th>Persona</th><th>285 Sáb. €</th><th>265 Aus. €</th><th>219 Comp. €</th><th>214 Km</th><th>606 Peaj. €</th></tr></thead>
-        <tbody>${visibles.map(([r, e]) => filaAse(r, false, e)).join('')}${F === 'importes' || F === 'todos' || F === 'revisar' ? d.extras.map(r => filaAse(r, true, 'rev')).join('') : ''}</tbody>
+        <tbody>${visibles.map(([r, e]) => filaAse(r, false, e)).join('')}${F === 'importes' || F === 'todos' || F === 'revisar' ? d.extras.filter(r=>(!f||String(r[1]).toLowerCase().includes(f)||String(r[0]).includes(f))&&(tipo==='todos'||Math.abs(Number(r[Number(tipo)+2])||0)>0.004)).map(r => filaAse(r, true, 'rev')).join('') : ''}</tbody>
         <tfoot><tr><td>Total</td><td>${nfA(T[1])}</td><td>${nfA(T[2])}</td><td>${nfA(T[3])}</td><td>${nfA(T[4],0)}</td><td>${nfA(T[5])}</td></tr></tfoot>
       </table></div>
       ${!visibles.length ? '<p class="ayuda">No hay nadie en este filtro.</p>' : ''}
@@ -1849,7 +1874,7 @@ function filaAse(r, extra, e) {
   const cls = e === 'rev' ? 'rojo' : e === 'ok' ? 'verde' : '';
   const marca = e === 'ok' ? '✓ ' : e === 'rev' ? '⚠ ' : '';
   const sub = extra ? ' · fuera de la lista' : e === 'pend' ? ' · sin confirmar' : e === 'coord' ? ' · coordinador' : '';
-  return `<tr class="${extra?'extra':''}"><td><b class="${cls}">${marca}${esc(r[1])}</b><br><span class="cod">${esc(r[0] || 'sin código')}${sub}</span></td>${[1,2,3,4,5].map(i => `<td class="${Math.abs(v[i])<0.005?'cero':''}" title="${ant ? d.anterior.mes + ': ' + (nfA(ant[i]) || '0') : ''}">${nfA(v[i]) || '–'}${flecha(i)}</td>`).join('')}</tr>`;
+  return `<tr class="${extra?'extra':''}"><td><b class="${cls}">${marca}${esc(r[1])}</b><br><span class="cod">${esc(r[0] || 'sin código')}${sub}</span></td>${[1,2,3,4,5].map(i => `<td class="${Math.abs(v[i])<0.005?'cero':'importe-activo'}" title="${ant ? d.anterior.mes + ': ' + (nfA(ant[i]) || '0') : ''}">${nfA(v[i]) || '–'}${flecha(i)}</td>`).join('')}</tr>`;
 }
 function ligarAse() {
   const main = $('#main');
@@ -1864,6 +1889,7 @@ function ligarAse() {
   };
   $('#aseLista').onclick = () => modalLista();
   const bus = $('#aseBuscar'); bus.oninput = () => { S.aseFiltro = bus.value; const pos = bus.selectionStart; pintarAsesoria(); const nb = $('#aseBuscar'); nb.focus(); nb.setSelectionRange(pos, pos); };
+  $('#aseTipo').onchange=()=>{S.aseTipo=$('#aseTipo').value;pintarAsesoria();};
   main.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { S.aseVista = b.dataset.av; pintarAsesoria(); });
   $('#aseRecalc').onclick = async () => { toast('Recalculando…'); try { const r = await api('asesoria', { mes:d.mes, fresco:true }); r._fresco = Date.now(); S.aseDatos[d.mes] = r; pintarAsesoria(); toast('Actualizado ✓'); } catch (e) { toast(e.message, true); } };
   main.querySelectorAll('[data-rev]').forEach(b => b.onclick = async () => {
@@ -1962,6 +1988,7 @@ document.querySelectorAll('.temas button').forEach(b => b.onclick = () => {
   store.set('inc_tema', b.dataset.tema); aplicarTema(); pintarTemas();
   if (S.tab === 'resumen') pintarResumen();
 });
+$('#cerrarMenu').onclick=()=>$('#menu').classList.add('oculto');
 $('#menu').onclick = e => { if (e.target.id === 'menu') $('#menu').classList.add('oculto'); };
 $('#revisarEnvios').onclick = mostrarEnvios;
 $('#recargar').onclick = () => { $('#menu').classList.add('oculto'); enviarCola(); cargar(true); };
