@@ -736,7 +736,7 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
   </div>
   <div class="menu-label">DATOS Y SINCRONIZACIÓN</div><button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v38</p>
+  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v39</p>
 </div></div>
 
 <div id="toast"></div>
@@ -788,20 +788,27 @@ function mostrarEnvios(){
 
 function aplicarRespuestas(paquete,res){
   if(!Array.isArray(res))return false;
-  let completo=true, repintar=false, cambios=false;
+  let completo=true, repintar=false, falloArchivo=false;
+  const confirmados=[];
   for(let i=0;i<paquete.length;i++){
     const it=paquete[i],r=res[i];
     if(!r||typeof r.ok!=='boolean'){completo=false;continue}
     if(!r.ok&&(/^OCUPADO/i.test(r.error||'')||/tiempo de espera|timed? ?out|bloqueo/i.test(r.error||''))){completo=false;continue}
-    if(!r.ok&&!archivarRechazo(it,r)){falloCola=true;completo=false;continue}
-    const nueva=S.cola.filter(x=>x!==it);
-    if(!store.setJ('inc_cola_'+S.codigo,nueva)){falloCola=true;completo=false;continue}
-    S.cola=nueva;falloCola=false;
-    cambios=true;
-    if(!S.cola.some(x=>mismaOperacion(x,it)))repintar=actualizarEstado(it,r.ok?'guardado':'error',r.data&&r.data.actualizado)||repintar;
-    if(!r.ok)toast(r.error||'Error al guardar',true);
+    if(!r.ok&&!archivarRechazo(it,r)){falloArchivo=true;completo=false;continue}
+    confirmados.push({it,r});
   }
-  if(cambios)invalidarInformes();
+  // Persistir una sola vez; si falla, conservar toda la cola anterior.
+  if(confirmados.length){
+    const terminados=new Set(confirmados.map(x=>x.it));
+    const nueva=S.cola.filter(x=>!terminados.has(x));
+    if(!store.setJ('inc_cola_'+S.codigo,nueva)){falloCola=true;estadoConexion();return false;}
+    S.cola=nueva;falloCola=falloArchivo;
+    for(const {it,r} of confirmados){
+      if(!S.cola.some(x=>mismaOperacion(x,it)))repintar=actualizarEstado(it,r.ok?'guardado':'error',r.data&&r.data.actualizado)||repintar;
+      if(!r.ok)toast(r.error||'Error al guardar',true);
+    }
+    invalidarInformes();
+  }else if(falloArchivo)falloCola=true;
   if(repintar&&!S.ficha&&S.tab==='monitores'){const bus=$('#buscar'),foco=bus&&document.activeElement===bus,pos=foco?bus.selectionStart:null;pintar();if(foco&&$('#buscar')){$('#buscar').focus({preventScroll:true});$('#buscar').setSelectionRange(pos,pos);}}
   estadoConexion();return completo;
 }
@@ -817,7 +824,7 @@ function apiDirecta(action, params = {}) {
   const fallo = (m, red) => { m = String(m || ''); const e = new Error(m.replace(/^OCUPADO: /, '')); e.red = !!red; e.ocupado = /^OCUPADO/.test(m); return e; };
   if (window.google && google.script && google.script.run) {
     return new Promise((ok, ko) => google.script.run
-      .withSuccessHandler(r => { const j = JSON.parse(r); j.ok ? ok(j.data) : ko(fallo(j.error)); })
+      .withSuccessHandler(r => { try{const j=JSON.parse(r);if(!j||typeof j.ok!=='boolean')throw Error('Respuesta inválida');j.ok?ok(j.data):ko(fallo(j.error));}catch(e){ko(fallo('Respuesta incompleta del servidor.',true));} })
       .withFailureHandler(e => ko(fallo(e && e.message || 'Error de conexión', true)))
       .apiRun(action, JSON.stringify(body)));
   }
@@ -826,8 +833,10 @@ function apiDirecta(action, params = {}) {
   // si Google no responde en 75 s se corta y se reintenta (antes se podía quedar «Enviando…» para siempre)
   const ctl = window.AbortController ? new AbortController() : null, t = ctl && setTimeout(() => ctl.abort(), 75000);
   return fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body), signal: ctl && ctl.signal })
-    .then(r => { clearTimeout(t); return r.json(); }, () => { clearTimeout(t); throw fallo('Sin conexión o el Excel tarda en responder. Se reintentará solo.', true); })
-    .then(j => { if (!j.ok) throw fallo(j.error); return j.data; });
+    .then(async r=>{if(!r.ok)throw fallo('Error de conexión HTTP '+r.status,true);try{return await r.json();}catch(e){throw fallo('Respuesta incompleta del servidor. Se reintentará.',true);}})
+    .catch(e=>{if(e.red)throw e;throw fallo('Sin conexión o el Excel tarda en responder. Se reintentará solo.',true);})
+    .then(j=>{if(!j||typeof j.ok!=='boolean')throw fallo('Respuesta no válida del servidor.',true);if(!j.ok)throw fallo(j.error);return j.data;})
+    .finally(()=>clearTimeout(t));
 }
 
 function toast(msg, mal) {
@@ -880,7 +889,7 @@ async function entrar(codigo, silencioso) {
   S._ayudaRapido = !!store.get('inc_ayuda_rapido');
   // 1) si hay datos guardados en el móvil, se ve todo al instante
   const c = store.getJ('inc_cache_'+S.codigo);
-  if (c && c.user) { S.user = c.user; S.datos = c.datos || {}; S.mis = c.mis || {}; mostrarApp(); pintar(); }
+  if (c && c.user) { S.user = c.user; S.datos = c.datos || {}; S.mis = c.mis || {}; restaurarPendientes(); mostrarApp(); pintar(); }
   // 2) en una sola llamada: comprobar código + datos del mes
   try {
     let u, datos;
@@ -890,10 +899,12 @@ async function entrar(codigo, silencioso) {
       S.antiguo = true; u = await api('login');                  // servidor de la versión anterior
       datos = await pedirMes(S.mes && u.meses.includes(S.mes) ? S.mes : u.mesActual, u);
     }
-    S.user = u; S.datos[datos.mes] = fusionar(datos);
+    S.user = u;
+    if(S.ficha&&S.mes===datos.mes&&S.datos[datos.mes])S.datos[datos.mes]._fresco=0;
+    else S.datos[datos.mes] = fusionar(datos);
     if (!S.mes || !u.meses.includes(S.mes)) S.mes = datos.mes;
     store.set('inc_codigo', S.codigo); guardarCache();
-    mostrarApp(); pintar(); marcarSinRed(false); actualizarAvisos();
+    mostrarApp(); if(!S.ficha&&!(S.tab==='mis'&&$('#main').dataset.misEditado==='1'))pintar(); marcarSinRed(false); actualizarAvisos();
     enviarCola();
     precargar();
   } catch (e) {
@@ -929,14 +940,19 @@ async function precargar() {
 }
 
 /** Mantiene los cambios locales que aún no se han enviado. */
-function fusionar(d) {
-  d._fresco = Date.now();
+function fusionar(d, mantenerFecha=false) {
+  if(!mantenerFecha)d._fresco = Date.now();
   S.cola.filter(x => x.action === 'guardarMonitor' && x.params.mes === d.mes).forEach(x => {
     const lista = d.grupos[x.params.grupo] || [];
     const i = lista.findIndex(m => m.key === x.params.key);
     if (i >= 0 && x.local) lista[i] = Object.assign({}, x.local, { estado:'enviando' });
   });
   return d;
+}
+function restaurarPendientes(){
+  // La cola persistente es la autoridad para cambios aún no confirmados.
+  Object.values(S.datos).forEach(d=>{if(d)fusionar(d,true);});
+  for(const x of S.cola){if(x.action!=='guardarMisDatos')continue;const p=x.params,k=p.mes+'|'+p.responsable;if(S.mis[k])S.mis[k]=Object.assign({},S.mis[k],p);}
 }
 
 /* ---------- indicador de conexión con el Excel */
@@ -1294,7 +1310,7 @@ function pintarFichaVista() {
     <div class="tarjeta f-observaciones">
       <div class="f-seccion"><span class="f-num">${sinViajes?'02':'03'}</span><h3>Observaciones e historial</h3></div>
       <p class="ayuda">Motivo de la ausencia, a quién sustituye y qué día, etc.</p>
-      <div class="chips">${['Sustituye a ','Falta el ','Formación ','Comparte coche'].map(c=>`<button class="chip" data-chip="${c}">${c.trim()}…</button>`).join('')}</div>
+      <div class="chips">${['Sustituye a ','Falta el ','Formación ','Comparte coche'].map(c=>`<button class="chip" data-chip="${c}" ${bloq(dm)?'disabled':''}>${c.trim()}…</button>`).join('')}</div>
       <textarea id="obs" placeholder="Ej.: Sustituye a Víctor en Griseras el 3/11" ${bloq(dm)?'disabled':''}>${esc(F.v.obs)}</textarea>
       <button class="hist-btn" id="verHist">🕑 Ver historial de cambios</button><div id="hist"></div>
       ${m.actualizado ? `<div class="meta">Última vez guardado ${new Date(m.actualizado).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${m.por?' por '+esc(m.por):''}</div>`:''}
@@ -1323,9 +1339,10 @@ function pintarFichaVista() {
     vh.disabled = true; vh.textContent = 'Cargando…';
     try {
       const r = await api('historial', { grupo:S.datosMes.grupo, nombre:`${m.nombre} ${m.ap1} ${m.ap2}` });
+      if(S.ficha!==F||!vh.isConnected)return;
       $('#hist').innerHTML = r.cambios.length ? `<ul class="hist">${r.cambios.map(c => `<li><b>${new Date(c.fecha).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</b> · ${esc(c.por)}<br><span>${esc(c.mes)}${c.detalle ? ' · ' + esc(c.detalle) : ''}</span></li>`).join('')}</ul>` : '<p class="ayuda">Todavía no hay cambios registrados desde la app.</p>';
       vh.remove();
-    } catch (e) { vh.disabled = false; vh.textContent = '🕑 Ver historial de cambios'; toast(/Acci[oó]n desconocida/.test(e.message) ? 'Actualiza el código de Apps Script para ver el historial' : e.message, true); }
+    } catch (e) { if(S.ficha!==F||!vh.isConnected)return; vh.disabled = false; vh.textContent = '🕑 Ver historial de cambios'; toast(/Acci[oó]n desconocida/.test(e.message) ? 'Actualiza el código de Apps Script para ver el historial' : e.message, true); }
   };
   const ua = $('#usarAus'); if (ua) ua.onclick = () => { F.v.ausencias = sinMarcar; F.sucio = true; const y=$('#ficha').scrollTop; pintarFicha(); $('#ficha').scrollTop=y; };
 }
