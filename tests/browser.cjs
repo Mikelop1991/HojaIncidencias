@@ -27,7 +27,7 @@ async function comprobar(browser,base,mobile){
     case 'mes':return clone(month);
     case 'misDatos':return {responsable:b.responsable,mes:b.mes,cerrado:false,km:0,partidos:0,sust:0,peajes:0,obs:''};
     case 'resumen':return {meses:['Diciembre'],filas:{Diciembre:[['Zona prueba','Ana Ficticio',1,1.5,0,0,12.5,0]]},resp:[],generado:new Date().toISOString()};
-    case 'asesoria':return clone(ase);
+    case 'asesoria':await new Promise(ok=>setTimeout(ok,600));return clone(ase);
     case 'historial':return {cambios:[]};
     case 'lote':return b.items.map(it=>{if(it.action==='guardarMonitor'){const p=it.params,m=month.grupos[p.grupo].find(x=>x.key===p.key);if(m){m.estado='guardado';m.dias=p.dias;Object.assign(m.datos,p);}}return {ok:true,data:{actualizado:new Date().toISOString()}};});
     default:throw Error('Acción no prevista en prueba: '+b.action);
@@ -58,7 +58,7 @@ async function comprobar(browser,base,mobile){
  await page.locator('#mKm').fill('25,5');await page.locator('#mGuardar').click();
  await page.waitForFunction(()=>window.__sent.some(b=>b.action==='lote'&&b.items.some(i=>i.action==='guardarMisDatos')));
  await page.locator('#tabRes').click();await page.locator('.inf-cab').waitFor();
- await page.locator('#tabAse').click();await page.locator('#aseCopiar').waitFor();
+ await page.locator('#tabAse').click();await page.locator('.sk-view').waitFor({state:'visible'});assert.match(await page.locator('.sk-view').textContent(),/Preparación de asesoría/);await page.locator('#aseCopiar').waitFor();
  await page.locator('#aseBuscar').fill('Persona ficticia A');await page.waitForTimeout(250);
  await page.locator('#aseCopiar').click();
  await page.waitForFunction(()=>window.__copied.length>0);
@@ -66,6 +66,11 @@ async function comprobar(browser,base,mobile){
  await page.locator('#btnMenu').click();await page.locator('#diagRendimiento summary').click();
  await page.waitForFunction(()=>document.querySelector('#diagTabla').textContent.includes('API'));
  assert.match(await page.locator('#diagTabla').textContent(),/API/);
+ await page.locator('[data-tema="oscuro"]').click();
+ assert.equal(await page.locator('html').getAttribute('data-tema'),'oscuro');
+ await page.locator('[data-tema="claro"]').click();
+ assert.equal(await page.locator('html').getAttribute('data-tema'),'claro');
+ assert.match(await page.locator('#menu .meta').textContent(),/v41/);
  assert.deepEqual(errors,[]);
  await context.close();
  console.log((mobile?'Móvil':'Escritorio')+': acceso, ficha, calendario, decimales, guardado, mis datos, resumen, asesoría y diagnóstico correctos');
