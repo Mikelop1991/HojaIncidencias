@@ -633,6 +633,10 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
 .swipe-ok{visibility:hidden}
 .swipe.deslizando{background:var(--verde)}
 .swipe.deslizando .swipe-ok{visibility:visible}
+/* v33: días habituales de desplazamiento visibles sin seleccionar */
+#ficha .dia.fijo:not(.on){border:1.5px solid #a9b8ce;color:var(--texto-azul)}
+:root[data-tema="oscuro"] #ficha .dia.fijo:not(.on){border-color:#647a9d}
+#ficha .dia.fijo.fest:not(.on){border-style:dashed}
 </style>
 </head>
 <body>
@@ -697,7 +701,7 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
   </div>
   <button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v32</p>
+  <button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v33</p>
 </div></div>
 
 <div id="toast"></div>
@@ -1222,7 +1226,7 @@ function pintarFicha() {
   let celdas = DIAS_CORTOS.map((x,i) => `<div class="h ${m.fijos.includes(i)?'fijo':''}">${x}${m.km && m.km[i] ? `<small class="hkm">🚗 ${String(m.km[i]).replace('.',',')} km</small>` : ''}</div>`).join('');
   if (hab.length) celdas += '<div class="vacio-dia"></div>'.repeat(hab[0].wd);
   hab.forEach(h => {
-    const cls = ['dia', m.fijos.includes(h.wd)?'fijo':'', F.sel.has(h.d)?'on':'', fest[h.d]?'fest':'', esHoyMes&&hoy.getDate()===h.d?'hoy':''].join(' ');
+    const cls = ['dia', (m.fijos.includes(h.wd)||Number(m.km?.[h.wd])>0)?'fijo':'', F.sel.has(h.d)?'on':'', fest[h.d]?'fest':'', esHoyMes&&hoy.getDate()===h.d?'hoy':''].join(' ');
     celdas += `<button class="${cls}" data-d="${h.d}" aria-pressed="${F.sel.has(h.d)}" ${bloq(dm)?'disabled':''} title="${esc(fest[h.d]||'')}">${h.d}${fest[h.d]?'<small>fest.</small>':''}</button>`;
   });
   const conteo = [0,0,0,0,0]; hab.forEach(h => { if (F.sel.has(h.d)) conteo[h.wd]++; });
