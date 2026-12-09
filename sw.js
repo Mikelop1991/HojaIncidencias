@@ -1,6 +1,6 @@
-// v39 · instalación segura, caché de recursos versionados y actualización offline.
-const CACHE='incidencias-v39';
-const ESENCIALES=['./index.html','./config.js','./manifest.webmanifest','./js/core-v38.js'];
+// v40 · instalación segura, caché de recursos versionados y actualización offline.
+const CACHE='incidencias-v40';
+const ESENCIALES=['./index.html','./config.js','./manifest.webmanifest','./js/core-v38.js','./js/infra-v40.js'];
 const OPCIONALES=['./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png','./fotos/equipo.jpg','./fotos/equipo-movil.jpg','./logos/fo-blanco.png','./logos/fo-color.png','./logos/escudo-color.png','./logos/escudo-blanco.png','./lib/html2canvas.min.js','./lib/jspdf.umd.min.js'];
 self.addEventListener('install',e=>{
  e.waitUntil(caches.open(CACHE).then(async c=>{
@@ -17,7 +17,7 @@ self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url);
  if(e.request.method!=='GET'||u.origin!==location.origin||!u.href.startsWith(self.registration.scope))return;
  const pagina=e.request.mode==='navigate',clave=pagina?'./index.html':e.request;
- const inmutable=/\/js\/core-v\d+\.js$/.test(u.pathname)&&!u.search;
+ const inmutable=/\/js\/(?:core|infra)-v\d+\.js$/.test(u.pathname)&&!u.search;
  const revalidar=pagina||/\/(config\.js|index\.json|manifest\.webmanifest)$/.test(u.pathname);
  const trabajo=caches.open(CACHE).then(async c=>{
   const previo=await c.match(clave,{ignoreSearch:pagina})||(/\/config\.js$/.test(u.pathname)?await c.match('./config.js'):undefined);
