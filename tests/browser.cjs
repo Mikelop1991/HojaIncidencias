@@ -64,6 +64,7 @@ async function comprobar(browser,base,mobile){
  await page.waitForFunction(()=>window.__copied.length>0);
  assert.equal(await page.evaluate(()=>window.__copied),'\t12,5\t-4,25\t2\t100\t1,5\n\t\t\t\t\t');
  await page.locator('#btnMenu').click();await page.locator('#diagRendimiento summary').click();
+ await page.waitForFunction(()=>document.querySelector('#diagTabla').textContent.includes('API'));
  assert.match(await page.locator('#diagTabla').textContent(),/API/);
  assert.deepEqual(errors,[]);
  await context.close();
