@@ -494,6 +494,48 @@ b.verde{color:var(--verde)}
   .rejilla .ancha{grid-column:1/-1}
 }
 .revision-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.revision-grid div{border:1px solid currentColor;border-radius:12px;padding:10px;display:grid;gap:4px}.revision-grid b{font-size:clamp(18px,4vw,27px);font-variant-numeric:tabular-nums}.revision-grid span{font-size:12px}.revision-cierre .btn{width:auto}#detalleEnvios{max-height:45vh;overflow:auto}#detalleEnvios .tarjeta{margin:8px 0}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid currentColor;outline-offset:3px}@media(max-width:480px){.revision-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Acabado visual global · v28 */
+:root{--radio:18px;--sombra:0 2px 5px #16213a08,0 8px 24px #16213a08}
+:root[data-tema="oscuro"]{--fondo:#0c1323;--card:#172237;--linea:#30405b;--gris:#aab6cb;--sombra:0 3px 14px #0003}
+header{background:linear-gradient(125deg,#16213a,#223657);box-shadow:0 4px 18px #0002}
+.top .quien{letter-spacing:-.025em;font-size:19px}
+.mes{border:1px solid #ffffff20;min-height:38px}
+.mes.on{box-shadow:0 2px 8px #0002}
+.tab{letter-spacing:.01em}
+.resumen,.mon,.kpi,.tarjeta,.bloqueo{border:1px solid var(--linea)}
+.resumen{padding:18px;border-radius:20px}
+.resumen .fila{gap:10px;flex-wrap:wrap}
+.barra{height:10px}
+.revision-kpis{gap:9px}
+.revision-kpis>div{padding:14px 6px;border-radius:16px;box-shadow:var(--sombra)}
+.revision-kpis b,.kpi .n{font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.revision-kpis small{color:var(--gris);font-weight:600}
+.revision-filtros button{font-size:13px;font-weight:650;min-height:36px}
+.buscar{box-shadow:0 2px 8px #00000005;min-height:46px}
+.mon{padding:14px;gap:12px;border-radius:16px}
+.av{width:46px;height:46px;border-radius:14px}
+.mon .nom{letter-spacing:-.015em}
+.estado{font-size:11px;padding:5px 8px}
+.inc-mini span{border:1px solid var(--linea);font-weight:650;color:var(--texto-azul)}
+.kpi{padding:17px 18px;border-radius:18px}
+.kpi .n{font-size:30px}
+.kpi .t{font-size:13px}
+.graf h3,.tarjeta h3{letter-spacing:-.015em}
+.tabla th{background:var(--fondo);padding:10px 8px}
+.tabla td{padding:10px 8px}
+.tabla tbody tr:nth-child(even):not(.extra){background:var(--fondo)}
+.per{min-height:36px}
+#toast{box-shadow:0 8px 28px #0003;border:1px solid #ffffff20;border-radius:16px}
+.btn,.mes,.grupo,.per,.revision-filtros button{transition:background .15s ease,box-shadow .15s ease,transform .15s ease}
+button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--c-sus);outline-offset:3px}
+:root[data-tema="oscuro"] .grupo.on{color:#ff929c}
+:root[data-tema="oscuro"] .estado.enviando{background:#243d66;color:#b9d5ff}
+@media(hover:hover){.mon:hover{box-shadow:0 5px 20px #16213a15}.btn:hover:not(:disabled){filter:brightness(.96)}}
+@media(min-width:1200px){main{max-width:1180px}.kpis{gap:14px}.lista{gap:10px}}
+@media(max-width:420px){.mon{padding:11px;gap:9px}.av{width:40px;height:40px}.estado{font-size:10px}.kpi .n{font-size:26px}}
+@media(prefers-reduced-motion:reduce){.mon,.btn,.mes,.grupo,.per,.barra i,#toast,#ficha{transition:none!important}.esq,.completo{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -558,7 +600,7 @@ b.verde{color:var(--verde)}
   </div>
   <button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <button class="btn" id="salir">Cerrar sesión</button>
+  <button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v28</p>
 </div></div>
 
 <div id="toast"></div>
