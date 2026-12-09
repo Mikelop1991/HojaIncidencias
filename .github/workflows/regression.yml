@@ -1,0 +1,27 @@
+name: Pruebas de regresión
+on:
+  push:
+    paths:
+      - 'index.html'
+      - 'js/**'
+      - 'sw.js'
+      - 'apps-script/**'
+      - 'tests/**'
+      - '.github/workflows/regression.yml'
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'js/**'
+      - 'sw.js'
+      - 'apps-script/**'
+      - 'tests/**'
+      - '.github/workflows/regression.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tests/regression.cjs
