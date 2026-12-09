@@ -1,14 +1,14 @@
-// v37 · HTML actualizado, recursos reutilizados y recuperación offline.
+// v38 · HTML actualizado, recursos reutilizados y recuperación offline.
 // Las peticiones de datos a Apps Script nunca pasan por esta caché.
-const CACHE = 'incidencias-v37';
-const ARCHIVOS = ['./index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
+const CACHE = 'incidencias-v38';
+const ARCHIVOS = ['./index.html', './config.js', './manifest.webmanifest', './js/core-v38.js', './icon-192.png', './icon-512.png',
   './icon-maskable-512.png', './apple-touch-icon.png', './fotos/equipo.jpg', './fotos/equipo-movil.jpg',
   './logos/fo-blanco.png', './logos/fo-color.png', './logos/escudo-color.png', './logos/escudo-blanco.png', './lib/html2canvas.min.js', './lib/jspdf.umd.min.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(async c=>{
     // Los recursos decorativos o librerías no deben impedir instalar una versión.
-    await c.addAll(ARCHIVOS.slice(0,3));
-    await Promise.allSettled(ARCHIVOS.slice(3).map(a=>c.add(a)));
+    await c.addAll(ARCHIVOS.slice(0,4));
+    await Promise.allSettled(ARCHIVOS.slice(4).map(a=>c.add(a)));
     await self.skipWaiting();
   }));
 });
