@@ -26,7 +26,7 @@
  * ================================================================ */
 var URL_HOJA_REGISTRO = '';   // basta pegarla UNA vez: queda guardada aunque luego actualices el código
 
-var VERSION_SERVIDOR = '2026-11-25';
+var VERSION_SERVIDOR = '2026-12-09';
 
 var MESES = ['Octubre', 'Noviembre', 'Diciembre', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio'];
 var MES_NUM = { Octubre: 10, Noviembre: 11, Diciembre: 12, Enero: 1, Febrero: 2, Marzo: 3, Abril: 4, Mayo: 5, Junio: 6 };
@@ -498,6 +498,27 @@ function diasGuardados_(mes, grupo) {
 }
 
 /** Datos de un mes para TODOS los grupos (se guarda en caché 60 s y se borra al guardar). */
+// Protocolo compacto optativo. Los clientes anteriores conservan la respuesta original.
+function compactarMes_(d) {
+  var grupos = Object.create(null);
+  var claves = ['key','nombre','ap1','ap2','fijos','datos','dias','actualizado','por','estado','km'];
+  var clavesDatos = ['conteo','partidos','ausencias','sust','km','peajes','obs'];
+  var gs=Object.keys(d.grupos);
+  for(var i=0;i<gs.length;i++){
+    var g=gs[i], rows=d.grupos[g], out=[];
+    for(var j=0;j<rows.length;j++){
+      var m=rows[j],v=m.datos;
+      // Si evoluciona el esquema, devolver formato completo en lugar de perder campos.
+      if(!v||Object.keys(m).some(function(k){return claves.indexOf(k)<0;})||Object.keys(v).some(function(k){return clavesDatos.indexOf(k)<0;}))return d;
+      out.push([m.key,m.nombre,m.ap1,m.ap2,m.fijos,v.conteo,v.partidos,v.ausencias,v.sust,v.km,v.peajes,v.obs,m.dias,m.actualizado,m.por,m.estado,m.km||null]);
+    }
+    grupos[g]=out;
+  }
+  var compacto=Object.assign({},d,{formato:'mes-v1',grupos:grupos});
+  delete compacto.monitores;
+  return compacto;
+}
+
 function datosMesTodos_(mes, aj, snapshot) {
   var hm = snapshot || datosHojaMes_(mes), fijos = fijosMap_(), c = hm.c, y = anioDeMes_(mes, aj), mn = MES_NUM[mes];
   if (!c) return { anio: y, mesNum: mn, grupos: {} };
@@ -892,10 +913,11 @@ var ACCIONES = {
     if (u.admin && !aj.DIAS_FIJOS_DESDE_KM) { try { rellenarDiasFijosDesdeKm(); aj = ajustes_(); } catch (e) { } }
     var hoy = new Date(), mesHoy = null;
     MESES.forEach(function (m) { if (MES_NUM[m] === hoy.getMonth() + 1) mesHoy = m; });
+    var disponibles=mesesDisponibles_();
     return {
       persona: u.persona, grupos: u.grupos, admin: u.admin, responsables: u.responsables, contactos: u.contactos,
-      meses: mesesDisponibles_(),
-      mesActual: (function () { var d = mesesDisponibles_(); return d.indexOf(mesHoy) >= 0 ? mesHoy : d[d.length - 1]; })(),
+      meses: disponibles,
+      mesActual: disponibles.indexOf(mesHoy)>=0 ? mesHoy : disponibles[disponibles.length-1],
       cerrados: MESES.filter(function (m) { return aj.cerrados.indexOf(norm_(m)) >= 0; }),
       cierreDia: aj.cierreDia, fechaCierre: aj.fechaCierre, fechaManual: aj.fechaManual, version: VERSION_SERVIDOR
     };
@@ -913,11 +935,12 @@ var ACCIONES = {
       var k = Object.keys(todo.grupos).filter(function (x) { return norm_(x) === norm_(g); })[0];
       porGrupo[g] = k ? todo.grupos[k] : [];
     });
-    return {
+    var respuesta = {
       mes: p.mes, anio: todo.anio, mesNum: todo.mesNum, festivos: festivosDelMes_(p.mes, aj),
       cerrado: aj.cerrados.indexOf(norm_(p.mes)) >= 0, grupos: porGrupo,
       grupo: p.grupo || null, monitores: p.grupo ? porGrupo[p.grupo] : undefined
     };
+    return p.compacto===1 ? compactarMes_(respuesta) : respuesta;
   },
 
   /** Resumen de toda la temporada (solo administración). */
@@ -1116,7 +1139,7 @@ var ACCIONES = {
   inicio: function (p) {
     var l = ACCIONES.login(p);
     var mes = p.mes && l.meses.indexOf(p.mes) >= 0 ? p.mes : l.mesActual;
-    l.datos = ACCIONES.mes({ codigo: p.codigo, mes: mes });
+    l.datos = ACCIONES.mes({ codigo: p.codigo, mes: mes, compacto:p.compacto });
     return l;
   },
 
