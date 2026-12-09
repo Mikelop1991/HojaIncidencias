@@ -673,6 +673,49 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
 .ase-hero{background:linear-gradient(120deg,#14213b,#263d65);border-left:5px solid var(--rojo);padding:22px;border-radius:20px;color:white;margin-bottom:14px}.ase-hero h2{margin:6px 0;font-size:clamp(23px,3vw,34px);letter-spacing:-.03em}.ase-hero p{margin:0;color:#d0daec;font-size:14px}.ase-pasos{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.ase-pasos span{border:1px solid #ffffff30;background:#ffffff12;padding:8px 10px;border-radius:9px;font-size:12px;font-weight:650}.ase-control summary{cursor:pointer;font-weight:700;font-size:14px}.ase-control[open] summary{margin-bottom:12px}.ase-control .revision-cierre{box-shadow:none;padding:0;border:0;margin:0}
 @media(min-width:900px){.ase-hero{padding:26px}}
 @media(max-width:480px){.ase-hero{padding:16px}.ase-pasos span{font-size:11px;padding:7px}}
+
+/* v41 · acabado corporativo. Solo presentación; no cambia el modelo de datos. */
+@media screen{
+:root{--radio:20px;--sombra:0 2px 6px #16213a08,0 8px 22px #16213a07;--ui-borde:#dfe4ec;--ui-rojo:#b3121f;--ui-marino:#16213a}
+:root[data-tema="oscuro"]{--ui-borde:#35425c;--sombra:0 3px 14px #0003}
+#app>header{background:linear-gradient(112deg,#111c31,#243a5d);border-top:4px solid #c8102e;box-shadow:0 5px 22px #10192d25}
+.top{padding-bottom:8px}.top .hola{font-size:9px;font-weight:800;letter-spacing:.13em;color:#d4deed;opacity:1}.top .quien{font-size:clamp(17px,2vw,22px);font-weight:750;line-height:1.2}
+.marca-cab{display:grid;justify-items:end;gap:4px}.marca-cab .logo-cab{height:36px;max-width:145px;object-fit:contain}.marca-temporada{font-size:8px;font-weight:750;letter-spacing:.12em;color:#c5d2e7}
+#btnMenu{border:1px solid #ffffff26;background:#ffffff0d;min-width:42px}
+.meses{gap:7px}.mes{border:1px solid #ffffff1b;border-radius:10px;font-weight:650}.mes.on{background:#fff;color:#16213a;border-color:#fff;box-shadow:0 3px 8px #0002}
+.conex{background:#ffffff0b;border:1px solid #ffffff23;min-height:25px;padding:3px 8px;color:#e5edf8;font-weight:650;font-size:11px;max-width:100%;text-align:left}
+.conex i{width:9px;height:9px;box-shadow:none}.conex.ok{background:#174d3d;color:#d1fae5;border-color:#4bc58a55}.conex.ok i{background:#6ee7a4;box-shadow:none}.conex.envia{color:#fff3d4;background:#66461c;border-color:#ffc76d44}.conex.envia i{background:#fbbf24}.conex.mal{background:#672a35;color:#ffe4e6;border-color:#ff8c9b55}.conex.mal i{background:#fda4af}
+#main .tarjeta,.mon,.kpi,.inf-cab{border:1px solid var(--ui-borde);box-shadow:var(--sombra)}
+#main .tarjeta h3{letter-spacing:-.025em;font-weight:750}
+.panel-mensual,.ase-hero,.control-head{background:linear-gradient(115deg,#16213a 0%,#233a60 100%);border-radius:22px;box-shadow:0 8px 24px #16213a20}
+.panel-mensual::before{width:5px;background:#d11e32}.panel-stats>div{border-radius:14px;background:#ffffff0c;border-color:#ffffff20}
+.panel-eyebrow{letter-spacing:.12em;font-weight:750}.panel-top h2,.ase-hero h2{letter-spacing:-.04em}
+.panel-lista-titulo h2{letter-spacing:-.035em}.panel-busqueda{border-color:var(--ui-borde)}
+.mon{border-radius:18px;gap:12px}.mon .nom{letter-spacing:-.015em}.mon .estado{white-space:nowrap}.mon .inc-mini span{border:1px solid var(--ui-borde);font-variant-numeric:tabular-nums}
+.grupo,.revision-filtros button,.per{border-color:var(--ui-borde);border-radius:10px}.grupo.on{color:var(--c-aus);border-color:var(--c-aus)}
+.btn{border-radius:13px;font-weight:750;letter-spacing:-.01em;min-height:44px}.btn.sec{border-color:var(--ui-borde)}
+#ficha .fcab{background:linear-gradient(115deg,#16213a,#243b62);color:#fff;border-bottom:3px solid #c8102e}#ficha .fcab .t b{color:#fff}#ficha .fcab .t span,#ficha .f-kicker{color:#cfdaeb}#ficha .fcab .icono{background:#ffffff12;color:white;border:1px solid #ffffff2a}
+#ficha .fcab .fav{border:2px solid #ffffff40}#ficha .tarjeta,#ficha .f-context-main,#ficha .f-metric{border-color:var(--ui-borde)}#ficha .f-num{background:var(--rojo-suave);color:var(--c-aus);font-weight:800}
+#ficha .f-seccion h3{letter-spacing:-.035em}#ficha .pie{border-top:1px solid var(--ui-borde)}
+#ficha textarea,#ficha input.num,.mis input.num,.mis textarea{border-color:var(--ui-borde)}
+.ase-export{border-left:4px solid var(--c-aus)!important}.ase-btns button{min-height:44px}.tabla th{font-weight:800;letter-spacing:.015em}.tabla td{font-variant-numeric:tabular-nums}
+#menu .hoja{border:1px solid var(--ui-borde)}.menu-label{letter-spacing:.13em}.menu-titulo h2{letter-spacing:-.035em}
+#toast{display:flex;align-items:center;gap:9px;text-align:left;border-radius:14px;padding:13px 17px;line-height:1.4;max-width:min(90vw,540px)}
+#toast.si::before{content:"i";display:grid;place-items:center;flex:0 0 20px;width:20px;height:20px;border:1.5px solid currentColor;border-radius:50%;font-weight:800;font-size:12px}
+#toast.mal::before{content:"!"}
+#app button:focus-visible,#ficha button:focus-visible,#menu button:focus-visible,#app input:focus-visible,#ficha input:focus-visible,#ficha textarea:focus-visible{outline:2px solid #548bdc;outline-offset:3px}
+.sk-view{display:grid;gap:14px;margin:6px 0 18px}.sk-hero{position:relative;background:linear-gradient(115deg,#16213a,#263e66);border-radius:22px;border-left:5px solid #c8102e;color:white;padding:22px;overflow:hidden}.sk-hero h2{margin:8px 0 5px;font-size:clamp(22px,4vw,30px);letter-spacing:-.035em}.sk-hero p{margin:0;color:#d4ddeb;font-size:13px}.sk-tag{font-size:10px;color:#b9c9e2;font-weight:750;letter-spacing:.13em}
+.sk-progress{height:3px;background:#ffffff25;margin-top:18px;border-radius:3px;overflow:hidden}.sk-progress i{display:block;width:34%;height:100%;background:#fff;border-radius:3px;animation:sk-slide 1.8s ease-in-out infinite}
+.sk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sk-card,.sk-content{background:var(--card);border:1px solid var(--ui-borde);border-radius:18px;padding:16px}
+.sk-card i,.sk-row i{display:block;background:linear-gradient(100deg,var(--pista) 20%,var(--linea) 50%,var(--pista) 80%);background-size:230% 100%;animation:sk-shimmer 1.7s ease-in-out infinite;border-radius:6px}
+.sk-line{height:10px;width:65%;margin-bottom:13px}.sk-value{height:27px;width:43%}.sk-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--linea)}.sk-row:last-child{border:0}.sk-row>i:first-child{width:38px;height:38px;border-radius:12px;flex:none}.sk-row>div{flex:1;display:grid;gap:7px}.sk-row>div i{height:10px;width:76%}.sk-row>div i+ i{width:48%}.sk-row>i:last-child{height:17px;width:45px}
+@keyframes sk-slide{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}@keyframes sk-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media(min-width:900px){#app>header{padding-top:10px}.top{padding-bottom:12px}.tabs{gap:7px;padding:5px 0 9px;border-top:1px solid #ffffff16}.tabs .tab{padding:10px 15px;border:1px solid transparent;border-radius:11px;color:#c9d5e7}.tabs .tab.on{background:#ffffff16;border-color:#ffffff30;box-shadow:inset 0 -3px #d51f32;color:#fff}.tabs .tab:hover:not(.on){background:#ffffff0a}.marca-cab .logo-cab{height:42px;max-width:170px}.marca-temporada{font-size:9px}#main{max-width:1360px;padding-top:24px}.sk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.sk-card{padding:22px}.sk-hero{padding:28px}.lista{gap:12px}}
+@media(max-width:899px){.tabs{padding:6px 8px calc(7px + env(safe-area-inset-bottom));gap:5px;background:var(--card);border-top:1px solid var(--ui-borde)}.tabs .tab{min-width:0;min-height:50px;border-radius:12px;padding:6px 2px;font-size:11px;gap:4px}.tabs .tab.on{background:var(--rojo-suave);color:var(--c-aus)}.tabs .tab svg{width:21px;height:21px;display:block}.marca-cab .logo-cab{height:30px;max-width:96px}.marca-temporada{font-size:7px;letter-spacing:.06em}.top .der{gap:7px}.top .hola{letter-spacing:.07em}.top .quien{font-size:17px}.conex{font-size:10px}.sk-hero{padding:18px}.sk-card{padding:13px}.mon{gap:9px}}
+@media(max-width:370px){.marca-temporada{display:none}.marca-cab .logo-cab{max-width:76px;height:26px}.top .hola{font-size:8px}.top .quien{font-size:15px}.top{gap:6px}}
+@media(prefers-reduced-motion:reduce){.sk-progress i,.sk-card i,.sk-row i,.conex.envia i{animation:none!important}}
+body.modo-pdf #main .tarjeta,body.modo-pdf .inf-cab,body.modo-pdf .kpi{box-shadow:none}
+}
 </style>
 </head>
 <body>
@@ -698,9 +741,9 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
   <header>
     <div class="top">
       <div class="quienwrap"><img class="yo oculto" id="yo" alt="">
-        <div><div class="hola">Hola,</div><div class="quien" id="quien"></div>
+        <div><div class="hola">ESCUELAS · INCIDENCIAS</div><div class="quien" id="quien"></div>
         <button class="conex" id="conexion" aria-live="polite"><i></i><span>Conectando…</span></button></div></div>
-      <div class="der"><img class="logo-cab" src="logos/fo-blanco.png" alt="Fundación Osasuna">
+      <div class="der"><div class="marca-cab"><img class="logo-cab" src="logos/fo-blanco.png" alt="Fundación Osasuna"><span class="marca-temporada">TEMPORADA 26–27</span></div>
       <button class="icono" id="btnMenu" aria-label="Menú">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button></div>
@@ -737,10 +780,10 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
   </div>
   <div class="menu-label">DATOS Y SINCRONIZACIÓN</div><button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v40</p>
+  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v41</p>
 </div></div>
 
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="tip"></div>
 <div id="instalarBanner" class="oculto">
   <img src="icon-192.png" alt="">
@@ -954,7 +997,7 @@ function estadoConexion() {
   else if (n) { cls = 'envia'; txt = `Enviando ${n} cambio${n>1?'s':''}…`; }
   else if(rechazadosLocales().length){cls='mal';txt='Revisar envíos rechazados';}
   else if (ultimaOk) { cls = 'ok'; txt = 'Conectado al Excel'; }
-  b.className = 'conex ' + cls; b.querySelector('span').textContent = txt;
+  b.className = 'conex ' + cls; b.querySelector('span').textContent = txt; b.title=ultimaOk?'Última comprobación: '+ultimaOk.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):txt;
 }
 function marcarSinRed(si) { sinRed = !!si; if (!si) ultimaOk = new Date(); estadoConexion(); }
 $('#conexion').onclick = () => {
@@ -981,6 +1024,11 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
 /* ======================= LISTA DE MONITORES ======================= */
 /** Pinta lo que haya en el móvil y, si hace falta, lo refresca por detrás. */
 function pintar(){const t=performance.now();try{return pintarVista();}finally{metricas.registrar('Vista · '+S.tab,performance.now()-t);}}
+function esqueletoVista(tipo){
+ const info={monitores:['Control mensual','Preparando el listado de monitores'],mis:['Mis datos','Recuperando tus datos del mes'],resumen:['Resumen de temporada','Consultando las estadísticas de Google'],asesoria:['Preparación de asesoría','Calculando importes y comprobando avisos']}[tipo];
+ const cards=Array.from({length:tipo==='monitores'?3:4},()=>'<div class="sk-card"><i class="sk-line"></i><i class="sk-value"></i></div>').join('');
+ return '<section class="sk-view" role="status" aria-live="polite"><div class="sk-hero"><div class="sk-tag">FUNDACIÓN OSASUNA · ESCUELAS</div><h2>'+info[0]+'</h2><p>'+info[1]+'…</p><div class="sk-progress" aria-hidden="true"><i></i></div></div><div class="sk-grid" aria-hidden="true">'+cards+'</div><div class="sk-content" aria-hidden="true">'+Array.from({length:tipo==='monitores'?5:3},()=>'<div class="sk-row"><i></i><div><i></i><i></i></div><i></i></div>').join('')+'</div></section>';
+}
 function pintarVista() {
   $('#meses').classList.toggle('oculto', S.tab === 'resumen' || S.tab === 'asesoria');
   if (S.tab === 'resumen') return pintarResumen();
@@ -988,7 +1036,7 @@ function pintarVista() {
   if (S.tab === 'mis') return pintarMisDatosDesdeCache();
   const d = S.datos[S.mes];
   if (d) { S.datosMes = vista(d); pintarLista(); }
-  else $('#main').innerHTML = '<div class="esq esq-res"></div>' + '<div class="esq esq-mon"></div>'.repeat(7);
+  else $('#main').innerHTML = esqueletoVista('monitores');
 }
 /** ¿No se puede editar? (administración siempre puede) */
 const bloq = d => !!(d && d.cerrado && !(S.user && S.user.admin));
@@ -1423,7 +1471,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S.
 /* ======================= MIS DATOS ======================= */
 function pintarMisDatosDesdeCache() {
   const d = S.mis[S.mes + '|' + S.misResp];
-  if (d) pintarMisDatos(d); else $('#main').innerHTML = '<div class="cargando"><div class="spin"></div></div>';
+  if (d) pintarMisDatos(d); else $('#main').innerHTML = esqueletoVista('mis');
 }
 async function refrescarMisDatos(forzar) {
   const k = S.mes + '|' + S.misResp, d = S.mis[k];
@@ -1504,7 +1552,7 @@ async function refrescarResumen(forzar) {
 
 function pintarResumen() {
   const main = $('#main'), R = S.resumen;
-  if (!R) { main.innerHTML = '<div class="cargando"><div class="spin"></div></div>'; return; }
+  if (!R) { main.innerHTML = esqueletoVista('resumen'); return; }
   if (!R.meses.length) { main.innerHTML = '<div class="vacio">Aún no hay datos.</div>'; return; }
   if (S.periodo !== 'Temporada' && !R.meses.includes(S.periodo)) S.periodo = 'Temporada';
   const sel = S.periodo === 'Temporada' ? R.meses : [S.periodo];
@@ -1808,7 +1856,7 @@ function estadoPersona(d, cod, avisosCod) {
 function pintarAsesoria() {
   const main = $('#main'), mes = aseMesPorDefecto(), d = S.aseDatos[mes];
   const chips = `<div class="periodos">${S.user.meses.map(m => `<button class="per ${m===mes?'on':''}" data-am="${m}">${m}</button>`).join('')}</div>`;
-  if (!d) { main.innerHTML = chips + '<div class="cargando"><div class="spin"></div></div>'; ligarAse(); return; }
+  if (!d) { main.innerHTML = chips + esqueletoVista('asesoria'); ligarAse(); return; }
   const T = d.totales, con = d.filas.filter(f => f.slice(2).some(x => Math.abs(x) > 0.004));
   const pendientes = d.avisos.filter(a => !a.revisado), revisados = d.avisos.filter(a => a.revisado);
   const grupos = {}; pendientes.forEach(a => (grupos[a.tipo] = grupos[a.tipo] || []).push(a));
