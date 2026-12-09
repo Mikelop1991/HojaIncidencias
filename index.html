@@ -633,10 +633,18 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
 .swipe-ok{visibility:hidden}
 .swipe.deslizando{background:var(--verde)}
 .swipe.deslizando .swipe-ok{visibility:visible}
-/* v33: días habituales de desplazamiento visibles sin seleccionar */
-#ficha .dia.fijo:not(.on){border:1.5px solid #a9b8ce;color:var(--texto-azul)}
-:root[data-tema="oscuro"] #ficha .dia.fijo:not(.on){border-color:#647a9d}
-#ficha .dia.fijo.fest:not(.on){border-style:dashed}
+/* v34: contraste claro entre viaje habitual y realizado */
+:root{--viaje-borde:#526d98;--viaje-fondo:#edf2fa}
+:root[data-tema="oscuro"]{--viaje-borde:#91acd9;--viaje-fondo:#23334e}
+#ficha .dia.fijo:not(.on){border:2px solid var(--viaje-borde);background:var(--viaje-fondo);color:var(--texto-azul)}
+#ficha .dia.fijo.fest:not(.on){border-style:dashed;background:repeating-linear-gradient(135deg,var(--card) 0 5px,var(--linea) 5px 10px);opacity:1}
+#ficha .cal .h.fijo{background:var(--viaje-fondo);border-radius:8px;padding:5px 2px;color:var(--texto-azul)}
+#ficha .dia.on::before{content:"✓";position:absolute;top:3px;right:5px;font-size:10px;font-weight:800;line-height:1;color:white}
+#ficha .leyenda .muestra-habitual{border:2px solid var(--viaje-borde);background:var(--viaje-fondo)}
+#ficha .leyenda{line-height:1.5;gap:8px 14px}
+#ficha .cal-resumen{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:8px 10px;background:var(--fondo);border-radius:10px;font-size:12px;color:var(--gris)}
+#ficha .cal-resumen b{color:var(--texto-azul)}
+
 </style>
 </head>
 <body>
@@ -701,7 +709,7 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
   </div>
   <button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v33</p>
+  <button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v34</p>
 </div></div>
 
 <div id="toast"></div>
@@ -1223,7 +1231,7 @@ function pintarFicha() {
   const hab = diasHabiles(dm.anio, dm.mesNum);
   const hoy = new Date(); const esHoyMes = hoy.getFullYear()===dm.anio && hoy.getMonth()+1===dm.mesNum;
   // rejilla L-V
-  let celdas = DIAS_CORTOS.map((x,i) => `<div class="h ${m.fijos.includes(i)?'fijo':''}">${x}${m.km && m.km[i] ? `<small class="hkm">🚗 ${String(m.km[i]).replace('.',',')} km</small>` : ''}</div>`).join('');
+  let celdas = DIAS_CORTOS.map((x,i) => `<div class="h ${(m.fijos.includes(i)||Number(m.km?.[i])>0)?'fijo':''}">${x}${m.km && m.km[i] ? `<small class="hkm">🚗 ${String(m.km[i]).replace('.',',')} km</small>` : ''}</div>`).join('');
   if (hab.length) celdas += '<div class="vacio-dia"></div>'.repeat(hab[0].wd);
   hab.forEach(h => {
     const cls = ['dia', (m.fijos.includes(h.wd)||Number(m.km?.[h.wd])>0)?'fijo':'', F.sel.has(h.d)?'on':'', fest[h.d]?'fest':'', esHoyMes&&hoy.getDate()===h.d?'hoy':''].join(' ');
@@ -1245,11 +1253,11 @@ function pintarFicha() {
       <p class="ayuda">${sinViajes ? 'Solo si este mes ha hecho algún viaje con desplazamiento.' : propuesta
         ? (m.estado==='enhoja' ? 'Marcado a partir de lo que ya había en la hoja. Revisa y guarda.' : 'Toca cada día que haya hecho viaje: cada día marcado es un viaje que se paga en km. Los recuadros con borde son sus días habituales.')
         : 'Cada día marcado es un viaje que se paga en km. Toca un día para marcarlo o desmarcarlo.'}</p>
-      <div class="cal">${celdas}</div>
+      <div class="cal-resumen"><span><b>${F.sel.size}</b> viajes marcados</span><span>${hab.filter(h=>(m.fijos.includes(h.wd)||Number(m.km?.[h.wd])>0)&&!fest[h.d]&&!F.sel.has(h.d)).length} habituales sin marcar</span></div><div class="cal">${celdas}</div>
       <div class="conteo">${DIAS_CORTOS.map((x,i)=>`<div><b>${conteo[i]}</b>${x}${m.km && m.km[i] && conteo[i] ? `<small class="ckm">${String(Math.round(conteo[i]*m.km[i]*10)/10).replace('.',',')} km</small>` : ''}</div>`).join('')}</div>
       ${m.km ? `<div class="kmmes">🚗 Km de viajes este mes: <b>${String(Math.round(conteo.reduce((a,c,i)=>a+c*(m.km[i]||0),0)*10)/10).replace('.',',')} km</b><span> · ${DIAS_CORTOS.filter((x,i)=>m.km[i]).map(x=>x).join(', ')} con desplazamiento</span></div>` : ''}
 
-      <div class="leyenda"><span><i style="background:var(--azul)"></i>Viaje</span><span><i style="border:2px solid var(--borde-fijo);background:var(--fondo)"></i>Día de viaje habitual</span><span><i style="background:repeating-linear-gradient(135deg,var(--fondo) 0 3px,var(--linea) 3px 6px)"></i>Festivo</span></div>
+      <div class="leyenda"><span><i style="background:var(--azul)"></i>Viaje</span><span><i class="muestra-habitual"></i>Habitual sin marcar</span><span><i style="background:repeating-linear-gradient(135deg,var(--fondo) 0 3px,var(--linea) 3px 6px)"></i>Festivo</span></div>
       ${sinViajes ? '</details>' : ''}
     </div>
 
