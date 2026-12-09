@@ -1,33 +1,37 @@
-// La app abre al instante desde la caché del móvil y se actualiza por detrás.
-// Los datos siempre se piden a la hoja (la API nunca se cachea).
-const CACHE = 'incidencias-v36';
-const ARCHIVOS = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
+// v37 · HTML actualizado, recursos reutilizados y recuperación offline.
+// Las peticiones de datos a Apps Script nunca pasan por esta caché.
+const CACHE = 'incidencias-v37';
+const ARCHIVOS = ['./index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './icon-maskable-512.png', './apple-touch-icon.png', './fotos/equipo.jpg', './fotos/equipo-movil.jpg',
   './logos/fo-blanco.png', './logos/fo-color.png', './logos/escudo-color.png', './logos/escudo-blanco.png', './lib/html2canvas.min.js', './lib/jspdf.umd.min.js'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS))); self.skipWaiting(); });
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(async c=>{
+    // Los recursos decorativos o librerías no deben impedir instalar una versión.
+    await c.addAll(ARCHIVOS.slice(0,3));
+    await Promise.allSettled(ARCHIVOS.slice(3).map(a=>c.add(a)));
+    await self.skipWaiting();
+  }));
+});
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('incidencias-') && k !== CACHE).map(k => caches.delete(k)))));
-  self.clients.claim();
+  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('incidencias-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(self.registration.scope)) return;
-  const esPagina = e.request.mode === 'navigate';
-  const clave = esPagina ? './index.html' : e.request;
-  e.respondWith(caches.open(CACHE).then(async c => {
-    const enCache = await c.match(clave, { ignoreSearch: true });
-    const deRed = fetch(e.request, { cache: 'no-store' }).then(async r => {
-      if (r.ok) {
-        if (esPagina && enCache) {
-          const [a, b] = await Promise.all([enCache.clone().text(), r.clone().text()]);
-          if (a !== b) (await self.clients.matchAll()).forEach(cl => cl.postMessage('nueva-version'));
-        }
-        await c.put(clave, r.clone());
-      }
+  const u=new URL(e.request.url);
+  if(e.request.method!=='GET'||u.origin!==location.origin||!u.href.startsWith(self.registration.scope))return;
+  const pagina=e.request.mode==='navigate';
+  const clave=pagina?'./index.html':e.request;
+  // Los recursos versionados respetan la caché HTTP; los datos de configuración se revalidan.
+  const revalidar=pagina||/\/(config\.js|index\.json|manifest\.webmanifest)$/.test(u.pathname);
+  const trabajo=caches.open(CACHE).then(async c=>{
+    const previo=await c.match(clave,{ignoreSearch:pagina});
+    const red=fetch(e.request,{cache:revalidar?'no-cache':'default'}).then(async r=>{
+      if(!r.ok){if(previo&&r.status>=500)return previo;return r;}
+      try{await c.put(clave,r.clone());}catch(_){}
       return r;
-    }).catch(() => enCache || (esPagina ? c.match('./index.html') : Response.error()));
-    if (esPagina) return deRed; // Priorizar la versión publicada al abrir; conservar caché sin conexión.
-    if (enCache) { e.waitUntil(deRed); return enCache; }    // instantáneo; se actualiza por detrás
-    return deRed;
-  }));
+    }).catch(()=>previo||Response.error());
+    if(pagina)return red; // conservar la prioridad de la versión publicada
+    if(previo){e.waitUntil(red);return previo;}
+    return red;
+  });
+  e.respondWith(trabajo);
 });
