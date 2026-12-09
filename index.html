@@ -1281,16 +1281,16 @@ function pintarFichaVista() {
   const excepcionalAbierto = F.viajesAbiertos || F.sel.size > 0;
 
   $('#fCuerpo').innerHTML = `
-    <div class="f-contexto"><div class="f-context-main"><small>REVISIÓN DEL MES</small><div class="f-estado">${F.sucio?'Cambios sin guardar':({guardado:'✓ Confirmado',pendiente:'Pendiente de revisión',enhoja:'En hoja · revisar',enviando:'Pendiente de sincronizar',error:'⚠ Revisar envío'}[m.estado]||'Revisión mensual')}</div></div>${sinViajes ? [['ausencias','Ausencias'],['sust','Sustituciones'],['partidos','Liga']].map(([k,t])=>`<div class="f-metric"><small>${t}</small><b data-f-resumen="${k}">${esc(fmt(F.v[k])||'0')}</b></div>`).join('') : `<div class="f-metric"><small>Viajes</small><b>${F.sel.size}</b></div><div class="f-metric"><small>Km viajes</small><b>${fmt(Math.round(conteo.reduce((a,c,i)=>a+c*(m.km?.[i]||0),0)*10)/10)}</b></div>`}</div>
+    <div class="f-contexto"><div class="f-context-main"><small>REVISIÓN DEL MES</small><div class="f-estado">${F.sucio?'Cambios sin guardar':({guardado:'✓ Confirmado',pendiente:'Pendiente de revisión',enhoja:'En hoja · revisar',enviando:'Pendiente de sincronizar',error:'⚠ Revisar envío'}[m.estado]||'Revisión mensual')}</div></div>${sinViajes ? [['ausencias','Ausencias'],['sust','Sustituciones'],['partidos','Liga']].map(([k,t])=>`<div class="f-metric"><small>${t}</small><b data-f-resumen="${k}">${esc(fmt(F.v[k])||'0')}</b></div>`).join('') : `<div class="f-metric"><small>Viajes</small><b data-f-viajes>${F.sel.size}</b></div><div class="f-metric"><small>Km viajes</small><b data-f-km>${fmt(Math.round(conteo.reduce((a,c,i)=>a+c*(m.km?.[i]||0),0)*10)/10)}</b></div>`}</div>
     <div class="tarjeta f-viajes">
-      ${sinViajes ? `<details class="sinviajes" ${excepcionalAbierto?'open':''}><summary><span class="f-excepcional-icon">+</span><span><b>Desplazamientos excepcionales${F.sel.size?' · '+F.sel.size+' días':''}</b><small>Sin desplazamientos habituales. Abre el calendario si necesitas registrar alguno.</small></span><span class="f-chevron" aria-hidden="true">⌄</span></summary>` : ''}
+      ${sinViajes ? `<details class="sinviajes" ${excepcionalAbierto?'open':''}><summary><span class="f-excepcional-icon">+</span><span><b data-f-excepcional>Desplazamientos excepcionales${F.sel.size?' · '+F.sel.size+' días':''}</b><small>Sin desplazamientos habituales. Abre el calendario si necesitas registrar alguno.</small></span><span class="f-chevron" aria-hidden="true">⌄</span></summary>` : ''}
       ${sinViajes ? '' : `<div class="f-seccion"><span class="f-num">01</span><h3>Viajes del mes</h3></div>`}
       <p class="ayuda">${sinViajes ? 'Solo si este mes ha hecho algún viaje con desplazamiento.' : propuesta
         ? (m.estado==='enhoja' ? 'Marcado a partir de lo que ya había en la hoja. Revisa y guarda.' : 'Toca cada día que haya hecho viaje: cada día marcado es un viaje que se paga en km. Los recuadros con borde son sus días habituales.')
         : 'Cada día marcado es un viaje que se paga en km. Toca un día para marcarlo o desmarcarlo.'}</p>
-      <div class="cal-resumen"><span><b>${F.sel.size}</b> viajes marcados</span><span>${hab.filter(h=>(m.fijos.includes(h.wd)||Number(m.km?.[h.wd])>0)&&!fest[h.d]&&!F.sel.has(h.d)).length} habituales sin marcar</span></div><div class="cal">${celdas}</div>
+      <div class="cal-resumen"><span><b data-cal-marcados>${F.sel.size}</b> viajes marcados</span><span data-cal-pendientes>${hab.filter(h=>(m.fijos.includes(h.wd)||Number(m.km?.[h.wd])>0)&&!fest[h.d]&&!F.sel.has(h.d)).length} habituales sin marcar</span></div><div class="cal">${celdas}</div>
       <div class="conteo">${DIAS_CORTOS.map((x,i)=>`<div><b>${conteo[i]}</b>${x}${m.km && m.km[i] && conteo[i] ? `<small class="ckm">${String(Math.round(conteo[i]*m.km[i]*10)/10).replace('.',',')} km</small>` : ''}</div>`).join('')}</div>
-      ${m.km ? `<div class="kmmes">🚗 Km de viajes este mes: <b>${String(Math.round(conteo.reduce((a,c,i)=>a+c*(m.km[i]||0),0)*10)/10).replace('.',',')} km</b><span> · ${DIAS_CORTOS.filter((x,i)=>m.km[i]).map(x=>x).join(', ')} con desplazamiento</span></div>` : ''}
+      ${m.km ? `<div class="kmmes">🚗 Km de viajes este mes: <b data-cal-km>${String(Math.round(conteo.reduce((a,c,i)=>a+c*(m.km[i]||0),0)*10)/10).replace('.',',')} km</b><span> · ${DIAS_CORTOS.filter((x,i)=>m.km[i]).map(x=>x).join(', ')} con desplazamiento</span></div>` : ''}
 
       <div class="leyenda"><span><i style="background:var(--azul)"></i>Viaje</span><span><i class="muestra-habitual"></i>Habitual sin marcar</span><span><i style="background:repeating-linear-gradient(135deg,var(--fondo) 0 3px,var(--linea) 3px 6px)"></i>Festivo</span></div>
       ${sinViajes ? '</details>' : ''}
@@ -1320,14 +1320,16 @@ function pintarFichaVista() {
   if(sinViajes){const viajes=cuerpo.querySelector('.f-viajes');cuerpo.appendChild(viajes);const det=viajes.querySelector('details');det.ontoggle=()=>{F.viajesAbiertos=det.open;};}
   cuerpo.querySelectorAll('.dia').forEach(b => b.onclick = () => {
     const d = +b.dataset.d; if(sinViajes)F.viajesAbiertos=true; F.sel.has(d) ? F.sel.delete(d) : F.sel.add(d); F.sucio = true;
-    const y = $('#ficha').scrollTop; pintarFicha(); $('#ficha').scrollTop = y;
+    b.classList.toggle('on',F.sel.has(d));b.setAttribute('aria-pressed',String(F.sel.has(d)));
+    actualizarCalendarioFicha(cuerpo,F,hab,fest);
     if (navigator.vibrate) navigator.vibrate(8);
   });
   cuerpo.querySelectorAll('[data-paso]').forEach(b => b.onclick = () => {
     const f = b.dataset.paso, delta = +b.dataset.delta;
     if (f !== 'partidos' && !validarImportes(F.v[f],null)) { toast('Introduce un número no negativo.',true); return; }
     F.v[f] = Math.max(0, Number(((aNum(F.v[f])||0) + delta).toFixed(10))); F.sucio = true;
-    const y = $('#ficha').scrollTop; pintarFicha(); $('#ficha').scrollTop = y;
+    const campo=b.closest('.paso'),control=campo.querySelector(f==='partidos'?'output':'input');if(f==='partidos')control.textContent=F.v[f];else control.value=fmt(F.v[f]);
+    const e=cuerpo.querySelector('.f-estado');if(e)e.textContent='Cambios sin guardar';const k=cuerpo.querySelector('[data-f-resumen="'+f+'"]');if(k)k.textContent=fmt(F.v[f])||'0';
   });
   cuerpo.querySelectorAll('.num').forEach(i => i.oninput = () => { F.v[i.dataset.f] = i.value; F.sucio = true; const e=cuerpo.querySelector('.f-estado');if(e)e.textContent='Cambios sin guardar'; const k=cuerpo.querySelector('[data-f-resumen="'+i.dataset.f+'"]');if(k)k.textContent=i.value||'0'; });
   const obs = $('#obs'); obs.oninput = () => { F.v.obs = obs.value; F.sucio = true; const e=cuerpo.querySelector('.f-estado');if(e)e.textContent='Cambios sin guardar'; };
@@ -1347,6 +1349,18 @@ function pintarFichaVista() {
   const ua = $('#usarAus'); if (ua) ua.onclick = () => { F.v.ausencias = sinMarcar; F.sucio = true; const y=$('#ficha').scrollTop; pintarFicha(); $('#ficha').scrollTop=y; };
 }
 
+// Actualización localizada: no reconstruye observaciones, inputs ni historial.
+function actualizarCalendarioFicha(cuerpo,F,hab,fest){
+  const inicio=performance.now(),m=F.m,conteo=[0,0,0,0,0];let pendientes=0;
+  for(const h of hab){if(F.sel.has(h.d))conteo[h.wd]++;else if((m.fijos.includes(h.wd)||Number(m.km?.[h.wd])>0)&&!fest[h.d])pendientes++;}
+  const km=fmt(Math.round(conteo.reduce((a,c,i)=>a+c*(m.km?.[i]||0),0)*10)/10);
+  const poner=(sel,v)=>{const e=cuerpo.querySelector(sel);if(e)e.textContent=v;};
+  poner('.f-estado','Cambios sin guardar');poner('[data-f-viajes]',F.sel.size);poner('[data-f-km]',km);
+  poner('[data-cal-marcados]',F.sel.size);poner('[data-cal-pendientes]',pendientes+' habituales sin marcar');poner('[data-cal-km]',km+' km');
+  poner('[data-f-excepcional]','Desplazamientos excepcionales'+(F.sel.size?' · '+F.sel.size+' días':''));
+  const e=cuerpo.querySelector('.conteo');if(e)e.innerHTML=DIAS_CORTOS.map((x,i)=>'<div><b>'+conteo[i]+'</b>'+x+(m.km&&m.km[i]&&conteo[i]?'<small class="ckm">'+fmt(Math.round(conteo[i]*m.km[i]*10)/10)+' km</small>':'')+'</div>').join('');
+  metricas.registrar('Calendario · actualización parcial',performance.now()-inicio);
+}
 function paso(f, et, sub) {
   const dis = bloq(S.datosMes) ? 'disabled' : '';
   return `<div class="campo"><div class="et">${et}${sub?`<small>${sub}</small>`:''}</div>
