@@ -1,5 +1,5 @@
-// v40 · instalación segura, caché de recursos versionados y actualización offline.
-const CACHE='incidencias-v40';
+// v41 · instalación segura, caché de recursos versionados y actualización offline.
+const CACHE='incidencias-v41';
 const ESENCIALES=['./index.html','./config.js','./manifest.webmanifest','./js/core-v38.js','./js/infra-v40.js'];
 const OPCIONALES=['./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png','./fotos/equipo.jpg','./fotos/equipo-movil.jpg','./logos/fo-blanco.png','./logos/fo-color.png','./logos/escudo-color.png','./logos/escudo-blanco.png','./lib/html2canvas.min.js','./lib/jspdf.umd.min.js'];
 self.addEventListener('install',e=>{
