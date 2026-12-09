@@ -130,7 +130,30 @@ main{padding:14px 14px calc(90px + env(safe-area-inset-bottom));max-width:680px;
 .fav{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;display:block}
 .fcab .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fcab .t span{font-size:13px;color:var(--gris)}
-.fcuerpo{padding:14px 14px 10px;max-width:680px;margin:0 auto}
+.fcuerpo{padding:14px 14px 10px;max-width:860px;margin:0 auto;display:grid;gap:12px}
+#ficha .tarjeta{margin:0;padding:16px;border:1px solid var(--linea);border-radius:18px;min-width:0}
+#ficha .tarjeta h3{font-size:17px;margin-bottom:8px}
+#ficha .f-seccion{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+#ficha .f-seccion h3{margin:0}
+#ficha .f-num{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--azul);color:white;font-size:12px;font-weight:800;flex:none}
+#ficha .f-contexto{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 15px;border-radius:14px;background:var(--card);border:1px solid var(--linea);font-size:12px;color:var(--gris)}
+#ficha .f-contexto b{display:block;color:var(--tinta);font-size:16px}
+#ficha .f-contexto .f-estado{font-weight:700;text-align:right}
+#ficha .cal{gap:5px}
+#ficha .dia{aspect-ratio:auto;min-height:42px;border-radius:9px}
+#ficha .conteo{padding:8px 0;background:var(--fondo);border-radius:12px}
+#ficha .conteo b{font-size:17px}
+#ficha .campo{padding:11px 0;gap:8px}
+#ficha .campo .et{font-size:14px}
+#ficha .paso button{width:38px;height:40px;border:1px solid var(--linea)}
+#ficha .paso input.num{width:65px;padding:8px 4px;background:var(--card);color:var(--tinta)}
+#ficha textarea{min-height:90px}
+#ficha .pie{background:var(--card);border-top:1px solid var(--linea);box-shadow:0 -4px 20px #0000000c}
+#ficha .acciones-guardar{max-width:832px;margin:auto}
+#ficha .acciones-guardar .btn{min-height:48px;box-shadow:none}
+@media(min-width:760px){#ficha .fcuerpo{grid-template-columns:1fr 1fr;align-items:start}#ficha .f-contexto,#ficha .f-observaciones{grid-column:1/-1}}
+@media(max-width:370px){#ficha .tarjeta{padding:12px}#ficha .paso input.num{width:53px}#ficha .paso button{width:34px}}
+
 .tarjeta{background:var(--card);border-radius:var(--radio);padding:16px;box-shadow:var(--sombra);margin-bottom:12px}
 .tarjeta h3{margin:0 0 4px;font-size:15px}
 .tarjeta .ayuda{font-size:13px;color:var(--gris);margin:0 0 12px}
@@ -1070,9 +1093,10 @@ function pintarFicha() {
   const sinViajes = !m.km && !m.fijos.length && !conteo.some(Boolean);
 
   $('#fCuerpo').innerHTML = `
-    <div class="tarjeta">
+    <div class="f-contexto"><div>Viajes seleccionados<b>${F.sel.size}</b></div><div class="f-estado">${F.sucio?'Cambios sin guardar':({guardado:'✓ Confirmado',pendiente:'Pendiente de revisión',enhoja:'En hoja · revisar',enviando:'Pendiente de sincronizar',error:'⚠ Revisar envío'}[m.estado]||'Revisión mensual')}</div></div>
+    <div class="tarjeta f-viajes">
       ${sinViajes ? `<details class="sinviajes"><summary><h3 style="display:inline">🚗 Viajes</h3> <span class="ayuda">· No tiene km por viaje: no hay viajes que marcar. <u>Marcar igualmente</u></span></summary>` : ''}
-      ${sinViajes ? '' : `<h3>🚗 Viajes del mes</h3>`}
+      ${sinViajes ? '' : `<div class="f-seccion"><span class="f-num">01</span><h3>Viajes del mes</h3></div>`}
       <p class="ayuda">${sinViajes ? 'Solo si este mes ha hecho algún viaje con desplazamiento.' : propuesta
         ? (m.estado==='enhoja' ? 'Marcado a partir de lo que ya había en la hoja. Revisa y guarda.' : 'Toca cada día que haya hecho viaje: cada día marcado es un viaje que se paga en km. Los recuadros con borde son sus días habituales.')
         : 'Cada día marcado es un viaje que se paga en km. Toca un día para marcarlo o desmarcarlo.'}</p>
@@ -1084,8 +1108,8 @@ function pintarFicha() {
       ${sinViajes ? '</details>' : ''}
     </div>
 
-    <div class="tarjeta">
-      <h3>Incidencias</h3>
+    <div class="tarjeta f-incidencias">
+      <div class="f-seccion"><span class="f-num">02</span><h3>Incidencias</h3></div><p class="ayuda">Introduce las cantidades del mes. Ausencias y sustituciones admiten decimales.</p>
       ${paso('partidos','Partidos de liga','')}
       ${paso('ausencias','Ausencias','Días que no fue')}
       ${paso('sust','Sustituciones','Veces que cubrió a otro')}
@@ -1095,8 +1119,8 @@ function pintarFicha() {
         <div class="sufijo"><input class="num" inputmode="decimal" data-f="peajes" value="${fmt(F.v.peajes)}" placeholder="0,00" ${bloq(dm)?'disabled':''}>€</div></div>
     </div>
 
-    <div class="tarjeta">
-      <h3>Observaciones</h3>
+    <div class="tarjeta f-observaciones">
+      <div class="f-seccion"><span class="f-num">03</span><h3>Observaciones e historial</h3></div>
       <p class="ayuda">Motivo de la ausencia, a quién sustituye y qué día, etc.</p>
       <div class="chips">${['Sustituye a ','Falta el ','Formación ','Comparte coche'].map(c=>`<button class="chip" data-chip="${c}">${c.trim()}…</button>`).join('')}</div>
       <textarea id="obs" placeholder="Ej.: Sustituye a Víctor en Griseras el 3/11" ${bloq(dm)?'disabled':''}>${esc(F.v.obs)}</textarea>
@@ -1116,8 +1140,8 @@ function pintarFicha() {
     F.v[f] = Math.max(0, Number(((aNum(F.v[f])||0) + delta).toFixed(10))); F.sucio = true;
     const y = $('#ficha').scrollTop; pintarFicha(); $('#ficha').scrollTop = y;
   });
-  cuerpo.querySelectorAll('.num').forEach(i => i.oninput = () => { F.v[i.dataset.f] = i.value; F.sucio = true; });
-  const obs = $('#obs'); obs.oninput = () => { F.v.obs = obs.value; F.sucio = true; };
+  cuerpo.querySelectorAll('.num').forEach(i => i.oninput = () => { F.v[i.dataset.f] = i.value; F.sucio = true; const e=cuerpo.querySelector('.f-estado');if(e)e.textContent='Cambios sin guardar'; });
+  const obs = $('#obs'); obs.oninput = () => { F.v.obs = obs.value; F.sucio = true; const e=cuerpo.querySelector('.f-estado');if(e)e.textContent='Cambios sin guardar'; };
   cuerpo.querySelectorAll('[data-chip]').forEach(c => c.onclick = () => {
     obs.value = (obs.value.trim() ? obs.value.trim() + '. ' : '') + c.dataset.chip; F.v.obs = obs.value; F.sucio = true;
     obs.focus(); obs.setSelectionRange(obs.value.length, obs.value.length);
