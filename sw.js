@@ -23,7 +23,7 @@ self.addEventListener('fetch', e => {
   // Los recursos versionados respetan la caché HTTP; los datos de configuración se revalidan.
   const revalidar=pagina||/\/(config\.js|index\.json|manifest\.webmanifest)$/.test(u.pathname);
   const trabajo=caches.open(CACHE).then(async c=>{
-    const previo=await c.match(clave,{ignoreSearch:pagina});
+    const previo=await c.match(clave,{ignoreSearch:pagina}) || (/\/config\.js$/.test(u.pathname) ? await c.match('./config.js') : undefined);
     const red=fetch(e.request,{cache:revalidar?'no-cache':'default'}).then(async r=>{
       if(!r.ok){if(previo&&r.status>=500)return previo;return r;}
       try{await c.put(clave,r.clone());}catch(_){}
