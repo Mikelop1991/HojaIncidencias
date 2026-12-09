@@ -160,6 +160,7 @@ main{padding:14px 14px calc(90px + env(safe-area-inset-bottom));max-width:680px;
 .paso{display:flex;align-items:center;gap:4px;flex:none}
 .paso button{width:40px;height:40px;border-radius:12px;background:var(--fondo);font-size:22px;font-weight:700;color:var(--texto-azul)}
 .paso button:active{filter:brightness(.92)}
+.revision-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.revision-kpis>div{border:1px solid var(--linea);border-radius:12px;padding:10px;background:var(--card);text-align:center}.revision-kpis b{display:block;font-size:22px}.revision-kpis small{font-size:11px}.revision-filtros{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.revision-filtros button{padding:8px 12px;border:1px solid var(--linea);border-radius:20px;background:var(--card);color:var(--tinta)}.revision-filtros button.on{background:var(--azul);color:white}.inc-mini{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;font-size:11px}.inc-mini span{background:var(--fondo);border-radius:6px;padding:3px 6px}.pie .acciones-guardar{display:flex;gap:8px;width:100%}.acciones-guardar .btn{flex:1;min-width:0;font-size:14px}
 .paso output{min-width:36px;text-align:center;font-size:20px;font-weight:700}
 .paso input.num{width:72px;min-width:0;text-align:center;font-size:18px;font-weight:700}
 .num{width:110px;padding:10px 12px;border:1.5px solid var(--linea);border-radius:12px;text-align:right;font-size:17px;font-weight:600;outline:none}
@@ -523,7 +524,7 @@ b.verde{color:var(--verde)}
     <div id="fFoto"></div><div class="t"><b id="fNombre"></b><span id="fSub"></span></div>
   </div>
   <div class="fcuerpo" id="fCuerpo"></div>
-  <div class="pie"><button class="btn" id="guardar">Guardar</button></div>
+  <div class="pie"><div class="acciones-guardar"><button class="btn" id="guardar">Guardar</button><button class="btn sec" id="guardarSiguiente">Guardar y siguiente</button></div></div>
 </section>
 <div id="fondoFicha"></div>
 
@@ -800,8 +801,9 @@ function pintarLista() {
         return `<button class="grupo ${g===S.grupo?'on':''}" data-g="${esc(g)}">${imgMini(g)}${esc(titulo(g))}${l.length ? ` <span class="gcount ${h===l.length?'lleno':''}">${h}/${l.length}</span>` : ''}</button>`; }).join('')}</div>` : '';
   const total = d.monitores.length, hechos = d.monitores.filter(m => m.estado === 'guardado').length;
   const f = S.filtro.toLowerCase();
-  const lista = d.monitores.filter(m => !f || `${m.nombre} ${m.ap1} ${m.ap2}`.toLowerCase().includes(f));
-  const rapidos = bloq(d) ? [] : d.monitores.filter(m => m.estado === 'pendiente' && !tieneViajes(m));
+  const modo=S.revisionFiltro||'todos';
+  const lista = d.monitores.filter(m => (!f || `${m.nombre} ${m.ap1} ${m.ap2}`.toLowerCase().includes(f)) && (modo==='todos'||(modo==='pendientes'&&m.estado!=='guardado')||(modo==='hechos'&&m.estado==='guardado')||(modo==='incidencias'&&['ausencias','sust','km','peajes','partidos'].some(k=>Number(m.datos?.[k])!==0&&Number.isFinite(Number(m.datos?.[k]))))));
+  const rapidos = bloq(d) ? [] : lista.filter(m => m.estado === 'pendiente' && !tieneViajes(m) && !['partidos','ausencias','sust','km','peajes'].some(k=>Number(m.datos?.[k])) && !String(m.datos?.obs||'').trim());
   const aviso = avisoCierre(d) + avisoPendientes(d);
   main.innerHTML = `
     ${grupos}
@@ -815,7 +817,9 @@ function pintarLista() {
       <div class="barra"><i style="width:${total?hechos/total*100:0}%"></i></div>
       ${total && hechos === total ? '<div class="completo">🎉 ¡Grupo completo! Todos los monitores revisados este mes.</div>' : ''}
     </div>
-    ${total > 8 ? `<input class="buscar" id="buscar" placeholder="Buscar monitor…" value="${esc(S.filtro)}">` : ''}
+    <div class="revision-kpis"><div><b>${hechos}</b><small>Confirmados</small></div><div><b>${total-hechos}</b><small>Sin confirmar</small></div><div><b>${total?Math.round(hechos/total*100):0}%</b><small>Progreso</small></div></div>
+    <input class="buscar" id="buscar" placeholder="Buscar monitor…" value="${esc(S.filtro)}">
+    <div class="revision-filtros">${[['todos','Todos'],['pendientes','Sin confirmar'],['hechos','Confirmados'],['incidencias','Con incidencias']].map(([k,t])=>`<button class="${modo===k?'on':''}" data-rf="${k}">${t}</button>`).join('')}</div>
     </div>
     ${aviso}
     ${rapidos.length > 1 ? `<button class="lote-ok" id="loteOk"><span><b>${rapidos.length} pendientes</b></span><span class="lote-btn">✓ Todos OK, sin incidencias</span></button>` : ''}
@@ -828,6 +832,7 @@ function pintarLista() {
           <div class="sub">${DIAS_CORTOS.map((x,i)=> m.km && m.km[i]
             ? `<span class="dk"><span class="d ${m.fijos.includes(i)?'fijo':''}">${x}</span><small>${String(m.km[i]).replace('.',',')} km</small></span>`
             : `<span class="d ${m.fijos.includes(i)?'fijo':''}">${x}</span>`).join('')}</div>
+          <div class="inc-mini">${[['ausencias','Aus.'],['sust','Sust.'],['km','Km'],['peajes','€'],['partidos','Liga']].filter(([k])=>Number(m.datos?.[k])).map(([k,t])=>`<span>${t} ${esc(fmt(m.datos[k]))}</span>`).join('')}</div>
         </div>
         ${m.estado !== 'pendiente' ? `<span class="estado ${m.estado}">${{guardado:'✓ Hecho',pendiente:'Pendiente',enhoja:'En hoja',enviando:'↑ Enviando',error:'⚠ Error'}[m.estado]}</span>` : ''}
         ${rapido ? `<button class="rapido" data-ok="${esc(m.key)}" aria-label="Todo OK, sin incidencias" title="Todo OK, sin incidencias">✓</button>` : ''}
@@ -851,6 +856,7 @@ function pintarLista() {
     if (!confirm(`Se darán por buenos ${rapidos.length} monitores, sin viajes ni incidencias. Podrás cambiar cualquiera después. ¿Continuar?`)) return;
     confirmarSinIncidencias(rapidos);
   };
+  main.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{S.revisionFiltro=b.dataset.rf;pintarLista();});
   const bus = $('#buscar');
   if (bus) bus.oninput = () => { S.filtro = bus.value; const pos = bus.selectionStart; pintarLista(); const nb = $('#buscar'); nb.focus(); nb.setSelectionRange(pos,pos); };
 }
@@ -1016,7 +1022,7 @@ function seleccionInicial(m, dm) {
 }
 
 /* ======================= FICHA ======================= */
-function abrirFicha(m) {
+function abrirFicha(m, continuar=false) {
   const dm = S.datosMes;
   S.ficha = {
     m, sel: seleccionInicial(m, dm), sucio: false,
@@ -1027,9 +1033,10 @@ function abrirFicha(m) {
   $('#fSub').textContent = `${dm.mes} ${dm.anio} · ${titulo(dm.grupo)}`;
   pintarFicha();
   $('#guardar').classList.toggle('oculto', bloq(dm));
+  $('#guardarSiguiente').classList.toggle('oculto',bloq(dm));
   $('#ficha').classList.add('abierta'); $('#ficha').setAttribute('aria-hidden','false');
   $('#ficha').scrollTop = 0;
-  try { history.pushState({ficha:1}, ''); } catch(e) {}
+  if(!continuar) try { history.pushState({ficha:1}, ''); } catch(e) {}
 }
 
 function cerrarFicha(desdeHistorial) {
@@ -1135,7 +1142,9 @@ function fmt(v){ return v===null||v===undefined||v==='' ? '' : String(v).replace
 function aNum(v){ if(v===null||v===undefined||String(v).trim()==='')return null;const t=String(v).trim().replace(',','.');return /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(t)&&Number.isFinite(Number(t))?Number(t):null; }
 function validarImportes(km,peajes){return [km,peajes].every(v=>v==null||String(v).trim()===''||(aNum(v)!==null&&aNum(v)>=0))}
 
-$('#guardar').onclick = () => {
+$('#guardar').onclick = () => guardarFicha(false);
+$('#guardarSiguiente').onclick = () => guardarFicha(true);
+function guardarFicha(siguiente) {
   const F = S.ficha, dm = S.datosMes;if(!F||bloq(dm))return;const v=F.v,m=F.m;
   if(!validarImportes(v.ausencias,v.sust)){toast('Comprueba ausencias y sustituciones: deben ser números no negativos.',true);return;}
   if(!validarImportes(v.km,v.peajes)){toast('Comprueba kilómetros y peajes: deben ser números no negativos.',true);return;}
@@ -1150,7 +1159,9 @@ $('#guardar').onclick = () => {
   S.cola = S.cola.filter(x => !(x.action === 'guardarMonitor' && x.params.mes === params.mes && x.params.grupo === params.grupo && x.params.key === params.key));
   S.cola.push({ action:'guardarMonitor', params, local: JSON.parse(JSON.stringify(m)) });
   guardarCola(); guardarCache();
-  F.sucio = false; cerrarFicha(false); pintarLista();
+  F.sucio = false;
+  const orden=dm.monitores, pos=orden.indexOf(m);const prox=siguiente?[...orden.slice(pos+1),...orden.slice(0,pos)].find(x=>['pendiente','enhoja','error'].includes(x.estado)):null;
+  if(prox&&!falloCola){pintarLista();abrirFicha(prox,true);}else{cerrarFicha(false);pintarLista();}
   toast(falloCola?'No se ha podido guardar localmente. No cierres la app.':'Pendiente de confirmación del Excel',falloCola);
   enviarCola();
 };
