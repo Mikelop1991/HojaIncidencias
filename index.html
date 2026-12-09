@@ -627,6 +627,12 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
 .f-chevron{margin-left:auto;color:var(--gris);font-size:23px}
 .sinviajes[open] .f-chevron{transform:rotate(180deg)}
 @media(min-width:900px){#ficha .f-sin-viajes .f-contexto{grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr))}#ficha .f-sin-viajes .f-context-main{grid-column:auto;display:block}#ficha .f-sin-viajes .f-estado{text-align:left;margin-top:6px}#ficha .f-sin-viajes .f-observaciones{grid-column:auto;align-self:stretch}#ficha .f-sin-viajes .f-observaciones textarea{min-height:180px}}
+/* v32: ocultar fondo del gesto hasta que se deslice realmente */
+.swipe{background:transparent;border-radius:16px;display:flex;align-items:stretch}
+.swipe .mon{min-height:100%;flex:1}
+.swipe-ok{visibility:hidden}
+.swipe.deslizando{background:var(--verde)}
+.swipe.deslizando .swipe-ok{visibility:visible}
 </style>
 </head>
 <body>
@@ -691,7 +697,7 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
   </div>
   <button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v31</p>
+  <button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v32</p>
 </div></div>
 
 <div id="toast"></div>
@@ -1064,15 +1070,16 @@ function ligarDeslizar(main, d) {
       if (!activo) return; const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0;
       if (horizontal === null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) horizontal = Math.abs(mx) > Math.abs(my);
       if (!horizontal) return;
-      dx = Math.max(0, Math.min(mx, 160)); card.style.transform = `translateX(${dx}px)`; w.classList.toggle('listo', dx > 100);
+      dx = Math.max(0, Math.min(mx, 160)); w.classList.toggle('deslizando',dx>0); card.style.transform = `translateX(${dx}px)`; w.classList.toggle('listo', dx > 100);
     }, { passive:true });
+    card.addEventListener('touchcancel', () => { activo=false; dx=0; card.style.transition=''; card.style.transform=''; w.classList.remove('listo','deslizando'); });
     card.addEventListener('touchend', () => {
       if (!activo) return; activo = false; card.style.transition = '';
       if (dx > 100) {
         card.style.transform = 'translateX(110%)'; card.dataset.swiped = '1';
         if (navigator.vibrate) navigator.vibrate(15);
         setTimeout(() => confirmarSinIncidencias([d.monitores.find(m => m.key === w.dataset.sw)]), 180);
-      } else { card.style.transform = ''; w.classList.remove('listo'); }
+      } else { card.style.transform = ''; w.classList.remove('listo','deslizando'); }
       if (dx > 8) { card.dataset.swiped = '1'; setTimeout(() => delete card.dataset.swiped, 400); }
     });
   });
