@@ -1005,7 +1005,7 @@ async function cargar(forzar) {
   const marca=marcaLectura();
   try {
     const respuesta=await pedirMes(mes, null, forzar === true);
-    if(!lecturaVigente(marca))return;
+    if(!lecturaVigente(marca)||(S.ficha&&S.mes===mes))return;
     const nuevo = fusionar(respuesta);
     S.datos[mes] = nuevo; guardarCache(); marcarSinRed(false);
     if (S.mes === mes && S.tab === 'monitores' && !S.ficha) pintar();
