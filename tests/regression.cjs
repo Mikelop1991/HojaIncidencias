@@ -98,6 +98,34 @@ async function run(){
  const busyTransport=I.crearTransporte({env:{fetch:async()=>({ok:true,json:async()=>({ok:false,error:'OCUPADO: intentar'})}),clearTimeout:()=>{}},obtenerCodigo:()=> 'TEST',url:'https://test.invalid'});
  let busyError=false;try{await busyTransport('mes')}catch(e){busyError=e.ocupado&&!e.red}
  test('error ocupado preserva clasificación',()=>busyError);
+
+ // Ejecutar el cálculo real de Code.gs sobre hojas sintéticas, sin Google.
+ const backend=new Function(gs+`
+ const sheets={
+ 'Diciembre':[['Zona prueba','Ana','Prueba','',2,0,1,0,0,1.5,0.5,1.25,5.5,3.25,'Formación y sustitución']],
+ 'Responsables':[['Diciembre','Coord Prueba',42.5,1,-0.5,'',2.25]],
+ '_Maestro':[['Zona prueba','Ana','Prueba','',20,12.5,0,10,0,0]],
+ '_Codigos':[['Ana Prueba','PRUEBA, ANA','100','OK']],
+ '_Coordinadores':[['Coord Prueba','PRUEBA, COORD','200',30]],
+ '_OrdenAsesoria':[['200','PRUEBA, COORD'],['300','FICTICIO, CERO'],['100','PRUEBA, ANA']],
+ '_ComplementosAsesoria':[['Diciembre','100','PRUEBA, ANA','Complemento (€)',7.5,'Prueba','','','c1'],['Diciembre','100','PRUEBA, ANA','Plus distancia (km)',17,'Prueba','','','c2']],
+ '_RevisadosAsesoria':[]
+ };
+ let lecturasMes=0;
+ ss_=()=>({getSheetByName:n=>Object.prototype.hasOwnProperty.call(sheets,n)?n:null});
+ hoja_=n=>n;
+ filas_=n=>{if(n==='Diciembre')lecturasMes++;return sheets[n]||[]};
+ filasCache_=n=>sheets[n]||[];
+ ajustes_=()=>({TEMPORADA_INICIO:2026,ORDEN_ASESORIA_MES:'Diciembre'});
+ columnasMes_=()=>({grupo:0,nombre:1,ap1:2,ap2:3,dias:[4,5,6,7,8],partidos:9,ausencias:10,sust:11,km:12,peajes:13,obs:14});
+ datosMesTodos_=(mes,aj,snapshot)=>{if(!snapshot||snapshot.filas.length!==1)throw Error('snapshot');return {grupos:{G:[{nombre:'Ana',ap1:'Prueba',ap2:'',estado:'guardado'}]}}};
+ const resultado=calcularAsesoria_('Diciembre',true);return {resultado,lecturasMes};
+ `)();
+ test('backend real conserva cálculo de monitor, complementos y plus distancia',()=>JSON.stringify(backend.resultado.filas[2].slice(2))===JSON.stringify([0,30,-10,32.5,45.5,3.25]));
+ test('backend real conserva sustitución negativa de coordinador',()=>JSON.stringify(backend.resultado.filas[0].slice(2))===JSON.stringify([0,30,-15,0,42.5,2.25]));
+ test('backend real conserva orden, fila cero y totales',()=>backend.resultado.filas.map(f=>f[0]).join()==='200,300,100'&&backend.resultado.filas[1].slice(2).every(x=>x===0)&&JSON.stringify(backend.resultado.totales)===JSON.stringify([0,60,-25,32.5,88,5.5]));
+ test('backend real utiliza una lectura mensual',()=>backend.lecturasMes===1);
+ test('exportación D8 del backend conserva fila vacía',()=>I.exportarAsesoria(backend.resultado,'d8',C.celdaCopia).split('\n')[1]==='\t\t\t\t\t');
  return resultados;
 }
 module.exports=run;
