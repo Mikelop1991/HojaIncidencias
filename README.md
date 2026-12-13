@@ -7,3 +7,4 @@ App móvil (instalable) para que cada responsable apunte las incidencias mensual
 - **Backend:** carpeta `apps-script/` (Code.gs + Index.html). Se configura en la hoja privada según la guía.
 - Guía completa: [GUIA.md](GUIA.md)
 - [Revisión v42, pruebas y continuidad](docs/REVISION-v42.md)
+- [Interfaz v43 y guía de revisión mensual](docs/ESCUELA-v43.md)

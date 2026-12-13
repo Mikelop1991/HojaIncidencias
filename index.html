@@ -15,7 +15,7 @@
   })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#b3121f">
+<meta name="theme-color" content="#080e42">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Incidencias">
@@ -729,32 +729,33 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
 body.modo-pdf #main .tarjeta,body.modo-pdf .inf-cab,body.modo-pdf .kpi{box-shadow:none}
 }
 </style>
-<link rel="stylesheet" href="revision-v42.css" media="screen">
+<link rel="stylesheet" href="escuela-v43.css" media="screen">
 </head>
 <body>
 
 <!-- ======================= LOGIN ======================= -->
 <section id="login">
   <div class="portada"><picture><source media="(min-width:900px)" srcset="fotos/equipo.jpg"><img src="fotos/equipo-movil.jpg" alt="Responsables de la Escuela"></picture></div>
-  <div class="relleno"></div>
-  <img class="logo-login" src="logos/fo-blanco.png" alt="Fundación Osasuna">
-  <div class="marca">Fundación Osasuna · 26/27</div>
-  <h1>Registro de<br>incidencias<span aria-hidden="true">.</span></h1>
-  <p>Registra los viajes, las ausencias y las sustituciones de tu equipo.</p>
-  <div class="caja">
-    <label for="codigo">Tu código de acceso</label>
+  <div class="acceso">
+    <div class="sello"><img src="logos/fo-blanco.png" alt="Fundación Osasuna"><span>FUNDACIÓN OSASUNA<br><small>ESCUELA DE FÚTBOL</small></span></div>
+    <div class="edicion">TEMPORADA 26 / 27</div>
+    <h1>Hoja de<br>incidencias<span>.</span></h1>
+    <div class="caja">
+      <label for="codigo">Tu código de acceso</label>
     <input id="codigo" type="password" aria-describedby="loginErr" maxlength="12" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="······">
     <button class="btn" id="entrar">Entrar</button>
     <div class="err" id="loginErr" role="alert"></div>
+    </div>
   </div>
 </section>
 
 <!-- ======================= APP ======================= -->
 <section id="app" class="oculto">
   <header>
+    <div class="identidad"><img src="logos/escudo-blanco.png" alt="Osasuna"><div>Escuelas<small>INCIDENCIAS · 26/27</small></div></div>
     <div class="top">
       <div class="quienwrap"><img class="yo oculto" id="yo" alt="">
-        <div><div class="hola">ESCUELAS · INCIDENCIAS</div><div class="quien" id="quien"></div>
+        <div><div class="hola">ESCUELAS · 26/27</div><div class="quien" id="quien"></div>
         <button class="conex" id="conexion" aria-live="polite"><i></i><span>Conectando…</span></button></div></div>
       <div class="der"><div class="marca-cab"><img class="logo-cab" src="logos/fo-blanco.png" alt="Fundación Osasuna"><span class="marca-temporada">TEMPORADA 26–27</span></div>
       <button class="icono" id="btnMenu" aria-label="Menú">
@@ -762,7 +763,7 @@ body.modo-pdf #main .tarjeta,body.modo-pdf .inf-cab,body.modo-pdf .kpi{box-shado
       </button></div>
     </div>
     <div class="meses" id="meses"></div>
-    <div class="tabs">
+    <div class="tabs" role="navigation" aria-label="Secciones">
       <button class="tab on" data-tab="monitores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14c2.4.2 4 1.8 4.5 4.5"/></svg><span>Monitores</span></button>
       <button class="tab" data-tab="mis" id="tabMis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/></svg><span>Mis datos</span></button>
       <button class="tab oculto" data-tab="resumen" id="tabRes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span>Resumen</span></button>
@@ -793,7 +794,7 @@ body.modo-pdf #main .tarjeta,body.modo-pdf .inf-cab,body.modo-pdf .kpi{box-shado
   </div>
   <div class="menu-label">DATOS Y SINCRONIZACIÓN</div><button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v42</p>
+  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v43</p>
 </div></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -804,6 +805,7 @@ body.modo-pdf #main .tarjeta,body.modo-pdf .inf-cab,body.modo-pdf .kpi{box-shado
   <div class="acc"><button class="si oculto" id="instSi">Instalar</button><button class="no" id="instNo">Ahora no</button></div>
 </div>
 
+<script src="js/escuela-v43.js"></script>
 <script src="js/revision-v42.js"></script>
 <script src="js/core-v38.js"></script>
 <script src="js/infra-v40.js"></script>
@@ -916,6 +918,7 @@ function mostrarApp() {
   if (!u.grupos.includes(S.grupo)) S.grupo = u.grupos[0];
   if (!u.responsables.includes(S.misResp)) S.misResp = u.responsables[0] || null;
   $('#login').classList.add('oculto'); $('#app').classList.remove('oculto');
+  document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.tab===S.tab)));
   $('#quien').textContent = u.persona;
   const yo = $('#yo'); yo.onerror = () => yo.classList.add('oculto'); yo.onload = () => yo.classList.remove('oculto'); yo.src = fotoDe(u.persona);
   $('#tabMis').classList.toggle('oculto', !u.responsables.length);
@@ -1046,14 +1049,15 @@ function permitirCambio(){
 }
 function pintarMeses() {
   const c = $('#meses');
-  c.innerHTML = S.user.meses.map(m => `<button class="mes ${m===S.mes?'on':''} ${S.user.cerrados.includes(m)?'mes-cerrado':'mes-abierto'}" data-m="${m}" aria-label="${m}, ${S.user.cerrados.includes(m)?'cerrado':'abierto'}">${m}${S.user.cerrados.includes(m)?'<span class="cand">🔒</span>':''}</button>`).join('');
+  c.innerHTML = S.user.meses.map(m => `<button class="mes ${m===S.mes?'on':''} ${S.user.cerrados.includes(m)?'mes-cerrado':'mes-abierto'}" aria-pressed="${m===S.mes}" data-m="${m}" aria-label="${m}, ${S.user.cerrados.includes(m)?'cerrado':'abierto'}">${m}${S.user.cerrados.includes(m)?'<span class="cand">🔒</span>':''}</button>`).join('');
   c.querySelectorAll('.mes').forEach(b => b.onclick = () => { if(!permitirCambio())return; S.mes = b.dataset.m; store.set('inc_mes', S.mes); S.filtro=''; pintarMeses(); cargar(); });
   const on = c.querySelector('.on'); if (on) on.scrollIntoView({inline:'center', block:'nearest'});
 }
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   if(!permitirCambio())return;
   S.tab = t.dataset.tab;
-  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+  window.scrollTo(0,0);
+  document.querySelectorAll('.tab').forEach(x => {x.classList.toggle('on',x===t);x.setAttribute('aria-pressed',String(x===t));});
   cargar();
 });
 
@@ -1107,7 +1111,7 @@ function pintarListaVista() {
   const d = S.datosMes, main = $('#main');
   const grupos = S.user.grupos.length > 1
     ? `<div class="grupos">${S.user.grupos.map(g => { const l = (S.datos[S.mes] && S.datos[S.mes].grupos[g]) || [], h = l.filter(m => m.estado === 'guardado').length;
-        return `<button class="grupo ${g===S.grupo?'on':''}" data-g="${esc(g)}">${imgMini(g)}${esc(titulo(g))}${l.length ? ` <span class="gcount ${h===l.length?'lleno':''}">${h}/${l.length}</span>` : ''}</button>`; }).join('')}</div>` : '';
+        return `<button class="grupo ${g===S.grupo?'on':''}" aria-pressed="${g===S.grupo}" data-g="${esc(g)}">${imgMini(g)}${esc(titulo(g))}${l.length ? ` <span class="gcount ${h===l.length?'lleno':''}">${h}/${l.length}</span>` : ''}</button>`; }).join('')}</div>` : '';
   const modo=S.revisionFiltro||'todos';
   const {lista,grupos:porEstado}=RevisionMensual.preparar(d.monitores,S.filtro,modo);
   const {total,guardado:hechos,enviando:enCurso,error:errores}=estadoRevision(d.monitores);
@@ -1117,6 +1121,8 @@ function pintarListaVista() {
   const habilitados=new Set(rapidos);
   const abierto=main.querySelector('.gestion-mes[open]')?.dataset.mes===d.mes;
   const aviso = avisoCierre(d) + avisoPendientes(d);
+  const siguiente=!bloq(d)&&lista.find(m=>['pendiente','error','enhoja'].includes(m.estado));
+  const iconos={todos:'equipo',pendientes:'reloj',hechos:'hecho',incidencias:'aviso'};
   main.innerHTML = `
     ${grupos}
     ${bloq(d) ? `<div class="aviso">🔒 ${esc(d.mes)} está cerrado: puedes consultar pero no modificar.</div>` : ''}
@@ -1126,12 +1132,14 @@ function pintarListaVista() {
         <div><b>${d.cerrado ? '🔒 ' + esc(d.mes) + ' bloqueado' : '🔓 ' + esc(d.mes) + ' abierto'}</b><br><span>${d.cerrado ? 'Los responsables solo pueden consultar. Tú sí puedes editar.' : 'Los responsables pueden apuntar y modificar.'}</span>${d.cerrado ? '' : selectorCierre(d.mes)}</div>
         <button id="btnBloq">${d.cerrado ? 'Desbloquear' : 'Bloquear'}</button></div></details>` : ''}
     <section class="bandeja">
-      <div class="periodo"><div><small>CONTROL MENSUAL</small><h2>${esc(d.mes)} ${d.anio}</h2><p>${esc(titulo(d.grupo))}</p></div>
-        <div class="avance"><strong>${pct}%</strong><span>${hechos} de ${total} confirmados</span>
-        <progress value="${hechos}" max="${total||1}" aria-label="Monitores confirmados"></progress></div>
+      <div class="periodo">
+        <div class="zona"><small>${esc(d.mes)} · ${d.anio}</small><h2>${esc(titulo(d.grupo))}</h2>
+          ${siguiente?`<button id="siguiente43">Revisar siguiente ${EscuelaUI.icono('ir')}</button>`:`<p>${bloq(d)?'Solo lectura':total&&hechos===total?'Grupo confirmado':total?'Sin fichas para revisar en esta vista':'Sin monitores'}</p>`}
+        </div>
+        <div class="avance"><strong>${pct}<small>%</small></strong><progress value="${hechos}" max="${total||1}" aria-label="Monitores confirmados"></progress><span>${hechos} de ${total} confirmados</span></div>
       </div>
       ${enCurso||errores?`<div class="transito">${[enCurso&&enCurso+' en envío',errores&&errores+' con error'].filter(Boolean).join(' · ')}</div>`:''}
-      <div class="segmentos">${filtros.map(([k,t])=>`<button data-rf="${k}" aria-pressed="${modo===k}"><b>${porEstado[k].length}</b><span>${t}</span></button>`).join('')}</div>
+      <div class="segmentos">${filtros.map(([k,t])=>`<button data-rf="${k}" aria-pressed="${modo===k}">${EscuelaUI.icono(iconos[k])}<b>${porEstado[k].length}</b><span>${t}</span></button>`).join('')}</div>
     </section>
     <div class="buscador-mes"><h2>Monitores <small aria-live="polite">${lista.length} de ${total}</small></h2>
       <div class="panel-busqueda"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input type="search" class="buscar" id="buscar" aria-label="Buscar monitor" placeholder="Nombre o apellido" value="${esc(S.filtro)}"></div>
@@ -1141,19 +1149,20 @@ function pintarListaVista() {
     <div class="lista">${lista.map(m => {
       const rapido = habilitados.has(m);
       return `${rapido ? `<div class="swipe" data-sw="${esc(m.key)}"><span class="swipe-ok">✓ Todo OK</span>` : ''}<div class="mon" data-estado="${esc(m.estado||'pendiente')}" role="button" tabindex="0" data-k="${esc(m.key)}">
-        ${avatarMon(m)}
+        <div class="retrato">${avatarMon(m)}</div>
         <div class="info">
           <div class="nom">${esc(m.nombre)} ${esc(m.ap1)} ${esc(m.ap2)}</div>
           <div class="sub">${tieneViajes(m)?DIAS_CORTOS.map((x,i)=> m.km && m.km[i]
             ? `<span class="dk"><span class="d ${m.fijos.includes(i)?'fijo':''}">${x}</span><small>${String(m.km[i]).replace('.',',')} km</small></span>`
             : `<span class="d ${m.fijos.includes(i)?'fijo':''}">${x}</span>`).join('') : `<span class="mon-sin-viajes">${RevisionMensual.conIncidencias(m)?'Sin viajes habituales':'Sin viajes ni incidencias'}</span>`}</div>
-          <div class="inc-mini">${[['ausencias','Aus.'],['sust','Sust.'],['km','Km'],['peajes','€'],['partidos','Liga']].filter(([k])=>Number(m.datos?.[k])).map(([k,t])=>`<span>${t} ${esc(fmt(m.datos[k]))}</span>`).join('')}</div>
+          <div class="inc-mini">${[['ausencias','Aus.'],['sust','Sust.'],['km','Km'],['peajes','€'],['partidos','Liga']].filter(([k])=>Number(m.datos?.[k])).map(([k,t])=>`<span data-campo="${k}">${t} ${esc(fmt(m.datos[k]))}</span>`).join('')}${String(m.datos?.obs||'').trim()?'<span>Nota</span>':''}</div>
         </div>
         ${m.estado ? `<span class="estado ${m.estado}">${{guardado:'✓ Hecho',pendiente:'Pendiente',enhoja:'En hoja',enviando:'↑ Enviando',error:'⚠ Error'}[m.estado]}</span>` : ''}
-        ${rapido ? `<button class="rapido" data-ok="${esc(m.key)}" aria-label="Confirmar sin incidencias a ${esc(m.nombre)} ${esc(m.ap1)}" title="Todo OK, sin incidencias">✓</button>` : ''}
+        ${rapido ? `<button class="rapido" data-ok="${esc(m.key)}" aria-label="Confirmar sin incidencias a ${esc(m.nombre)} ${esc(m.ap1)}" title="Todo OK, sin incidencias">✓</button>` : '<span class="flecha43" aria-hidden="true">›</span>'}
       </div>${rapido ? '</div>' : ''}`; }).join('') || (total?'<div class="vacio">Sin coincidencias. <button id="restablecer">Ver todos</button></div>':'<div class="vacio">No hay monitores en este grupo.</div>')}
     </div>
-    ${rapidos.length && !S._ayudaRapido ? '<p class="meta">Quien tiene km: toca su nombre y marca los días de viaje. Quien no tiene viajes ni incidencias: pulsa ✓ o deslízalo a la derecha.</p>' : ''}`;
+    ${rapidos.length && !S._ayudaRapido ? '<p class="meta">Pulsa ✓ o desliza a la derecha para confirmar sin incidencias.</p>' : ''}`;
+  if($('#siguiente43'))$('#siguiente43').onclick=()=>abrirFicha(siguiente);
   main.querySelectorAll('.grupo').forEach(b => b.onclick = () => { S.grupo = b.dataset.g; store.set('inc_grupo', S.grupo); S.filtro=''; pintar(); });
   main.querySelectorAll('.mon').forEach(b => {
     b.onclick = e => { if (e.target.closest('.rapido') || b.dataset.swiped) return; abrirFicha(d.monitores.find(m => m.key === b.dataset.k)); };
@@ -1254,10 +1263,18 @@ function ligarDeslizar(main, d) {
 function pendientesDe(d) { const r=estadoRevision(Object.values(d.grupos||{}).flat());return r.total-r.guardado; }
 function panelRevision(mes){
  const d=S.datos[mes];if(!d)return '<div class="tarjeta noprint"><h3>Control previo al cierre</h3><p class="ayuda">No hay información del mes cargada. Actualiza los datos antes de cerrar.</p></div>';
- const r=estadoRevision(Object.values(d.grupos||{}).flat()), zonas=Object.entries(d.grupos||{}).map(([g,l])=>({g,...estadoRevision(l)})), pct=r.total?Math.round(r.guardado/r.total*100):0, edad=Date.now()-(d._fresco||0), rech=rechazadosLocales().filter(x=>x.operacion.params.mes===mes).length;
- return `<div class="tarjeta noprint revision-cierre"><div class="control-head"><div><div class="panel-eyebrow">ADMINISTRACIÓN · SEGUIMIENTO</div><h3>Control mensual · ${esc(mes)}</h3><span>${r.total} registros de monitores</span></div><div class="panel-ring" style="--pct:${pct}%"><div><b>${pct}%</b><small>Confirmado</small></div></div></div><p class="ayuda">Estado de las confirmaciones según la última descarga de este dispositivo. No incluye operaciones offline de otros responsables.</p><div class="revision-grid"><div><b>${r.guardado}/${r.total}</b><span>Confirmados</span></div><div><b>${r.pendiente+r.enhoja}</b><span>Por revisar</span></div><div><b>${r.enviando}</b><span>Enviando</span></div><div><b>${r.error}</b><span>Con error</span></div></div><div class="control-zonas"><h4>Progreso por zona</h4>${zonas.map(z=>`<div class="control-zona"><span>${esc(titulo(z.g))}</span><div class="barra"><i style="width:${z.total?z.guardado/z.total*100:0}%"></i></div><b>${z.guardado}/${z.total}</b></div>`).join('')}</div><p class="ayuda">${rech?'Hay '+rech+' envíos rechazados en este dispositivo. ':''}${edad>60000?'Los datos pueden no estar al día.':'Datos descargados hace menos de un minuto.'}</p><button class="btn sec" id="revisionActualizar">Comprobar el mes en el Excel</button></div>`;
+ const r=estadoRevision(Object.values(d.grupos||{}).flat()), zonas=Object.entries(d.grupos||{}).map(([g,l])=>({g,...estadoRevision(l)})), pct=r.total?Math.min(r.guardado===r.total?100:99,Math.round(r.guardado/r.total*100)):0, edad=Date.now()-(d._fresco||0), rech=rechazadosLocales().filter(x=>x.operacion.params.mes===mes).length;
+ return `<div class="tarjeta noprint revision-cierre"><div class="control-head"><div><div class="panel-eyebrow">ADMINISTRACIÓN · SEGUIMIENTO</div><h3>Control mensual · ${esc(mes)}</h3><span>${r.total} registros de monitores</span></div><div class="panel-ring" style="--pct:${pct}%"><div><b>${pct}%</b><small>Confirmado</small></div></div></div><p class="ayuda">Estado de las confirmaciones según la última descarga de este dispositivo. No incluye operaciones offline de otros responsables.</p><div class="revision-grid"><div><b>${r.guardado}/${r.total}</b><span>Confirmados</span></div><div><b>${r.pendiente+r.enhoja}</b><span>Por revisar</span></div><div><b>${r.enviando}</b><span>Enviando</span></div><div><b>${r.error}</b><span>Con error</span></div></div><div class="control-zonas"><h4>Progreso por zona</h4>${zonas.sort((a,b)=>(b.total-b.guardado)-(a.total-a.guardado)).map(z=>`<div class="control-zona"><span>${S.user.grupos.includes(z.g)&&S.user.meses.includes(mes)?`<button data-zona43="${esc(z.g)}" aria-label="Ver monitores de ${esc(titulo(z.g))} en ${esc(mes)}">${esc(titulo(z.g))} ↗</button>`:esc(titulo(z.g))}<small>${z.total-z.guardado?z.total-z.guardado+' sin confirmar':z.total?'Completo':'Sin registros'}</small></span><div class="barra"><i style="width:${z.total?z.guardado/z.total*100:0}%"></i></div><b>${z.guardado}/${z.total}</b></div>`).join('')}</div><p class="ayuda">${rech?'Hay '+rech+' envíos rechazados en este dispositivo. ':''}${edad>60000?'Los datos pueden no estar al día.':'Datos descargados hace menos de un minuto.'}</p><button class="btn sec" id="revisionActualizar">Comprobar el mes en el Excel</button></div>`;
 }
 function ligarRevision(mes){
+ document.querySelectorAll('#main [data-zona43]').forEach(b=>b.onclick=()=>{
+   const grupo=b.dataset.zona43;
+   if(!S.user.admin||!S.user.grupos.includes(grupo)||!S.user.meses.includes(mes))return;
+   S.grupo=grupo;S.mes=mes;S.filtro='';S.revisionFiltro='todos';
+   store.set('inc_grupo',grupo);store.set('inc_mes',mes);
+   pintarMeses();document.querySelector('[data-tab="monitores"]').click();
+   window.scrollTo(0,0);
+ });
  const b=$('#revisionActualizar');if(!b)return;
  b.onclick=async()=>{b.disabled=true;try{const d=fusionar(await pedirMes(mes,null,true));S.datos[mes]=d;guardarCache();if(S.tab==='resumen')pintarResumen();else if(S.tab==='asesoria')pintarAsesoria();toast('Datos del mes comprobados')}catch(e){toast(e.message,true)}finally{b.disabled=false}};
 }
@@ -1366,7 +1383,7 @@ function pintarFichaVista() {
   const hab = diasHabiles(dm.anio, dm.mesNum);
   const hoy = new Date(); const esHoyMes = hoy.getFullYear()===dm.anio && hoy.getMonth()+1===dm.mesNum;
   // rejilla L-V
-  let celdas = DIAS_CORTOS.map((x,i) => `<div class="h ${(m.fijos.includes(i)||Number(m.km?.[i])>0)?'fijo':''}">${x}${m.km && m.km[i] ? `<small class="hkm">🚗 ${String(m.km[i]).replace('.',',')} km</small>` : ''}</div>`).join('');
+  let celdas = DIAS_CORTOS.map((x,i) => `<div class="h ${(m.fijos.includes(i)||Number(m.km?.[i])>0)?'fijo':''}">${x}${m.km && m.km[i] ? `<small class="hkm">${String(m.km[i]).replace('.',',')} km</small>` : ''}</div>`).join('');
   if (hab.length) celdas += '<div class="vacio-dia"></div>'.repeat(hab[0].wd);
   hab.forEach(h => {
     const cls = ['dia', (m.fijos.includes(h.wd)||Number(m.km?.[h.wd])>0)?'fijo':'', F.sel.has(h.d)?'on':'', fest[h.d]?'fest':'', esHoyMes&&hoy.getDate()===h.d?'hoy':''].join(' ');
@@ -1379,6 +1396,7 @@ function pintarFichaVista() {
   const cuerpoFicha = $('#fCuerpo');
   cuerpoFicha.classList.toggle('f-sin-viajes', sinViajes);
   const excepcionalAbierto = F.viajesAbiertos || F.sel.size > 0;
+  const laborables=EscuelaUI.habituales(m,hab,fest);
 
   $('#fCuerpo').innerHTML = `
     <div class="f-contexto"><div class="f-context-main"><small>REVISIÓN DEL MES</small><div class="f-estado">${F.sucio?'Cambios sin guardar':({guardado:'✓ Confirmado',pendiente:'Pendiente de revisión',enhoja:'En hoja · revisar',enviando:'Pendiente de sincronizar',error:'⚠ Revisar envío'}[m.estado]||'Revisión mensual')}</div></div>${sinViajes ? [['ausencias','Ausencias'],['sust','Sustituciones'],['partidos','Liga']].map(([k,t])=>`<div class="f-metric"><small>${t}</small><b data-f-resumen="${k}">${esc(fmt(F.v[k])||'0')}</b></div>`).join('') : `<div class="f-metric"><small>Viajes</small><b data-f-viajes>${F.sel.size}</b></div><div class="f-metric"><small>Km viajes</small><b data-f-km>${fmt(Math.round(conteo.reduce((a,c,i)=>a+c*(m.km?.[i]||0),0)*10)/10)}</b></div>`}</div>
@@ -1389,10 +1407,11 @@ function pintarFichaVista() {
         ? (m.estado==='enhoja' ? 'Marcado a partir de lo que ya había en la hoja. Revisa y guarda.' : 'Toca cada día que haya hecho viaje: cada día marcado es un viaje que se paga en km. Los recuadros con borde son sus días habituales.')
         : 'Cada día marcado es un viaje que se paga en km. Toca un día para marcarlo o desmarcarlo.'}</p>
       <div class="cal-resumen"><span><b data-cal-marcados>${F.sel.size}</b> viajes marcados</span><span data-cal-pendientes>${hab.filter(h=>(m.fijos.includes(h.wd)||Number(m.km?.[h.wd])>0)&&!fest[h.d]&&!F.sel.has(h.d)).length} habituales sin marcar</span></div><div class="cal">${celdas}</div>
+      ${laborables.length&&!bloq(dm)?`<div class="cal-acciones"><button id="habituales43">${EscuelaUI.icono('calendario')} Añadir habituales</button><button id="deshacer43" disabled>Deshacer</button></div>`:''}
       <div class="conteo">${DIAS_CORTOS.map((x,i)=>`<div><b>${conteo[i]}</b>${x}${m.km && m.km[i] && conteo[i] ? `<small class="ckm">${String(Math.round(conteo[i]*m.km[i]*10)/10).replace('.',',')} km</small>` : ''}</div>`).join('')}</div>
-      ${m.km ? `<div class="kmmes">🚗 Km de viajes este mes: <b data-cal-km>${String(Math.round(conteo.reduce((a,c,i)=>a+c*(m.km[i]||0),0)*10)/10).replace('.',',')} km</b><span> · ${DIAS_CORTOS.filter((x,i)=>m.km[i]).map(x=>x).join(', ')} con desplazamiento</span></div>` : ''}
+      ${m.km ? `<div class="kmmes">${EscuelaUI.icono("viaje")} Kilómetros del mes <b data-cal-km>${String(Math.round(conteo.reduce((a,c,i)=>a+c*(m.km[i]||0),0)*10)/10).replace('.',',')} km</b><span> · ${DIAS_CORTOS.filter((x,i)=>m.km[i]).map(x=>x).join(', ')} con desplazamiento</span></div>` : ''}
 
-      <div class="leyenda"><span><i style="background:var(--azul)"></i>Viaje</span><span><i class="muestra-habitual"></i>Habitual sin marcar</span><span><i style="background:repeating-linear-gradient(135deg,var(--fondo) 0 3px,var(--linea) 3px 6px)"></i>Festivo</span></div>
+      <div class="leyenda"><span><i style="background:#bf1036"></i>Viaje</span><span><i class="muestra-habitual"></i>Habitual sin marcar</span><span><i style="background:repeating-linear-gradient(135deg,var(--fondo) 0 3px,var(--linea) 3px 6px)"></i>Festivo</span></div>
       ${sinViajes ? '</details>' : ''}
     </div>
 
@@ -1418,8 +1437,28 @@ function pintarFichaVista() {
 
   const cuerpo = $('#fCuerpo');
   if(sinViajes){const viajes=cuerpo.querySelector('.f-viajes');cuerpo.appendChild(viajes);const det=viajes.querySelector('details');det.ontoggle=()=>{F.viajesAbiertos=det.open;};}
+  const agregarDias=$('#habituales43'),deshacer=$('#deshacer43');
+  let anterior=null;
+  function estadoDias(){
+    if(!agregarDias)return;
+    agregarDias.disabled=laborables.every(d=>F.sel.has(d));
+    deshacer.disabled=!anterior;
+  }
+  function reflejarDias(){
+    cuerpo.querySelectorAll('.dia').forEach(b=>{
+      const marcado=F.sel.has(+b.dataset.d);
+      b.classList.toggle('on',marcado);b.setAttribute('aria-pressed',String(marcado));
+    });
+    F.sucio=true;actualizarCalendarioFicha(cuerpo,F,hab,fest);estadoDias();
+  }
+  if(agregarDias){
+    estadoDias();
+    agregarDias.onclick=()=>{anterior=new Set(F.sel);laborables.forEach(d=>F.sel.add(d));reflejarDias();};
+    deshacer.onclick=()=>{if(anterior){F.sel=anterior;anterior=null;reflejarDias();}};
+  }
   cuerpo.querySelectorAll('.dia').forEach(b => b.onclick = () => {
     const d = +b.dataset.d; if(sinViajes)F.viajesAbiertos=true; F.sel.has(d) ? F.sel.delete(d) : F.sel.add(d); F.sucio = true;
+    anterior=null;estadoDias();
     b.classList.toggle('on',F.sel.has(d));b.setAttribute('aria-pressed',String(F.sel.has(d)));
     actualizarCalendarioFicha(cuerpo,F,hab,fest);
     if (navigator.vibrate) navigator.vibrate(8);
@@ -1563,8 +1602,8 @@ function pintarMisDatos(d) {
   main.innerHTML = `
     ${sel}
     ${bloq(d) ? `<div class="aviso">🔒 ${esc(S.mes)} está cerrado.</div>` : d.cerrado ? `<div class="aviso">🔒 ${esc(S.mes)} cerrado para los responsables · tú puedes editar.</div>` : ''}
-    <section class="panel-mensual mis-panel"><div class="panel-eyebrow">ESCUELAS · RESPONSABLE</div><div class="panel-top"><div><h2>Mis datos</h2><p>${esc(d.responsable)} · ${esc(S.mes)}</p></div></div><div class="panel-stats mis-stats">${[['mKm','Kilómetros',v.km],['o-partidos','Liga',v.partidos],['o-sust','Sustituciones',v.sust],['mPeajes','Peajes €',v.peajes]].map(([k,t,n])=>`<div><small>${t}</small><b data-m-resumen="${k}">${esc(fmt(n)||'0')}</b></div>`).join('')}</div></section><div class="mis"><div class="tarjeta">
-      <h3>${esc(d.responsable)} · ${esc(S.mes)}</h3>
+    <section class="panel-mensual mis-panel"><div class="panel-eyebrow">${esc(d.mes)} · RESPONSABLE</div><div class="panel-top"><div><h2>${esc(d.responsable)}</h2><p>Mi actividad mensual</p></div></div><div class="panel-stats mis-stats">${[['mKm','Kilómetros',v.km],['o-partidos','Liga',v.partidos],['o-sust','Sustituciones',v.sust],['mPeajes','Peajes €',v.peajes]].map(([k,t,n])=>`<div><small>${t}</small><b data-m-resumen="${k}">${esc(fmt(n)||'0')}</b></div>`).join('')}</div></section><div class="mis"><div class="tarjeta">
+      <h3>Mis datos · ${esc(S.mes)}</h3>
       <p class="ayuda">Tus propios kilómetros, partidos y sustituciones del mes.</p>
       <div class="campo"><div class="et">Km totales del mes</div><div class="sufijo"><input class="num" id="mKm" aria-label="Kilómetros totales del mes" inputmode="decimal" value="${fmt(v.km)}" placeholder="0" ${dis}>km</div></div>
       <div class="campo"><div class="et">Partidos de liga<small>Cubiertos sin otro monitor</small></div>
@@ -1657,6 +1696,10 @@ function pintarResumen() {
     </div>
     <div class="inf-pie solo-print">Fundación Osasuna · Escuela de Fútbol 2026-27 · Informe de incidencias · ${esc(nomPer)}</div>
     ${panelRevision(S.periodo==='Temporada'?S.user.mesActual:S.periodo)}
+    <section class="tarjeta noprint evolucion43">
+      <div><h3>${EscuelaUI.icono('grafico')} Evolución mensual</h3><select aria-label="Indicador mensual"></select></div>
+      <div class="serie"></div><p class="ayuda">Pulsa un mes para ver su informe. Los kilómetros y peajes incluyen a los responsables.</p>
+    </section>
     ${recordatoriosAdmin()}
     <details class="tarjeta noprint recs" ${S._bloqAbierto ? 'open' : ''} id="bloqMeses">
       <summary><span>🔒 Bloqueo de meses</span><span class="${S.user.cerrados.length ? 'pill-pend' : 'al-dia'}">${S.user.cerrados.length ? S.user.cerrados.length + ' bloqueado' + (S.user.cerrados.length>1?'s':'') : 'Todo abierto'}</span></summary>
@@ -1713,7 +1756,9 @@ function pintarResumen() {
       </div>` : ''}
     </div>
     <p class="meta noprint">Datos de la hoja a las ${new Date(R.generado).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</p>`;
-  main.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { S.periodo = b.dataset.p; pintarResumen(); });
+  main.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { S.periodo = b.dataset.p; pintarResumen();
+    const activo=main.querySelector('[data-p].on');
+    activo?.focus({preventScroll:true});activo?.scrollIntoView({block:'start',inline:'nearest'}); });
   const rc = main.querySelector('.recs'); if (rc) rc.ontoggle = () => { S._recsAbierto = rc.open; };
   const bm = $('#bloqMeses'); if (bm) bm.ontoggle = () => { S._bloqAbierto = bm.open; };
   ligarSelectorCierre(main);
@@ -1725,6 +1770,7 @@ function pintarResumen() {
   main.querySelectorAll('[data-bq]').forEach(b => b.onclick = () => bloquearMeses([b.dataset.bq], !S.user.cerrados.includes(b.dataset.bq)));
   main.querySelectorAll('[data-bqall]').forEach(b => b.onclick = () => bloquearMeses(S.user.meses.slice(), b.dataset.bqall === '1'));
   main.querySelectorAll('[data-met]').forEach(b => b.onclick = () => { S.metricaZona = b.dataset.met; pintarResumen(); });
+  EscuelaUI.dibujarTendencia(main.querySelector('.evolucion43'),tendencia,S);
   ligarRevision(S.periodo==='Temporada'?S.user.mesActual:S.periodo);
   $('#btnPdf').onclick = () => exportarPDF(nomPer);
 }
@@ -1938,7 +1984,13 @@ function pintarAsesoria() {
   const nombres = d.filas.map(r => `<option value="${esc(r[0])} · ${esc(r[1])}">`).join('');
   main.innerHTML = `
     ${chips}
-    <section class="ase-hero"><div class="panel-eyebrow">ADMINISTRACIÓN · PREPARACIÓN DE ENVÍO</div><h2>Asesoría · ${esc(mes)}</h2><p>Validar, corregir y exportar los conceptos del mes.</p><div class="ase-pasos"><span>01 · Revisar avisos</span><span>02 · Comprobar importes</span><span>03 · Exportar</span></div></section>
+    <section class="ase-hero"><div class="panel-eyebrow">ADMINISTRACIÓN · ${esc(mes)}</div><h2>Asesoría</h2>
+      <div class="atajos43">
+        <button data-ir=".avisos" ${!pendientes.length&&!revisados.length?'disabled':''}>${EscuelaUI.icono('aviso')}<b>${pendientes.length}</b> Avisos pendientes</button>
+        <button data-ir=".ase-preview-title">${EscuelaUI.icono('lista')}<b>${con.length}</b> Con importes</button>
+        <button data-ir=".ase-export">${EscuelaUI.icono('descargar')} Exportación</button>
+      </div>
+    </section>
     <details class="tarjeta noprint ase-control"><summary>Control de confirmaciones por zona</summary>${panelRevision(mes)}</details>
     <div class="tarjeta ase-cab">
       <h3>Hoja de la asesoría · ${esc(mes)}
@@ -1946,7 +1998,7 @@ function pintarAsesoria() {
       ${pendientes.length ? `<span class="pill-pend pill-rojo">⚠ ${pendientes.length} para revisar</span>` : '<span class="pill-ok">✓ Sin avisos</span>'}
     </div>
     <div class="conf-barra tarjeta">
-      <div><b style="color:var(--verde)">✓ ${nOk}</b> confirmados por los responsables · <b>${nPend}</b> sin confirmar</div>
+      <div><b style="color:var(--verde)">✓ ${nOk}</b> confirmados · <b>${nPend}</b> sin confirmar${est.includes('rev')?' · <b>'+est.filter(e=>e==='rev').length+'</b> para revisar':''}</div>
       <div class="barra"><i style="width:${(nOk + nPend) ? nOk / (nOk + nPend) * 100 : 0}%"></i></div>
     </div>
     <div class="kpis">
@@ -1958,9 +2010,9 @@ function pintarAsesoria() {
       ${kpi(String(con.length),'Personas con importes','', 'var(--azul)')}
     </div>
     <div class="tarjeta ase-export"><h3>Exportación para asesoría</h3><p class="ayuda">Los filtros de pantalla no modifican el orden ni el contenido de la exportación completa.</p><div class="ase-btns">
-      <button class="pri" id="aseCopiar">📋 Copiar para la asesoría</button>
+      <button class="pri" id="aseCopiar">Copiar para la asesoría</button>
       <button id="aseCopiarTodo">Copiar con código y nombre</button>
-      <button id="aseCsv">⬇ Descargar CSV</button>
+      <button id="aseCsv">Descargar CSV</button>
     </div>
     <p class="ase-nota">«Copiar para la asesoría» copia las 6 columnas (397 a 606) de las ${d.filas.length} personas en el orden de su hoja: pégalo en la celda <b>D8</b>.</p></div>
     ${pendientes.length || revisados.length ? `<details class="tarjeta recs avisos" ${pendientes.length ? 'open' : ''}><summary><span>🔎 Revisar</span><span class="${pendientes.length?'pill-pend pill-rojo':'al-dia'}">${pendientes.length || '✓ Todo revisado'}</span></summary>
@@ -2009,6 +2061,11 @@ function ligarAse() {
   const main = $('#main');
   main.querySelectorAll('[data-am]').forEach(b => b.onclick = () => { S.aseMes = b.dataset.am; pintarAsesoria(); refrescarAsesoria(); });
   const d = S.aseDatos[aseMesPorDefecto()]; if (!d) return;
+  main.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{
+    const destino=main.querySelector(b.dataset.ir);if(!destino)return;
+    if(destino.tagName==='DETAILS')destino.open=true;
+    destino.tabIndex=-1;destino.focus({preventScroll:true});destino.scrollIntoView({block:'start'});
+  });
   $('#aseCopiar').onclick = () => copiar(exportarAsesoria(d,'d8',celdaCopia), `Copiadas ${d.filas.length} filas · pega en D8`);
   $('#aseCopiarTodo').onclick = () => copiar(exportarAsesoria(d,'completo',celdaCopia), 'Copiado con código y nombre');
   $('#aseCsv').onclick = () => {

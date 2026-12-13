@@ -136,7 +136,10 @@ async function run(){
  test('búsqueda por palabras sin tildes y en cualquier orden',()=>R.preparar(muestra,' diaz  inigo ','pendientes').lista[0]===muestra[0]);
  test('la búsqueda no altera los totales',()=>R.preparar(muestra,'nadie','todos').grupos.todos.length===5);
  test('grupo sin monitores',()=>R.preparar([],'','hechos').lista.length===0);
- test('recursos de revisión disponibles sin conexión',()=>['js/revision-v42.js','revision-v42.css'].every(p=>html.includes(p)&&sw.includes('./'+p)&&read(p).length>0));
+ test('recursos de revisión disponibles sin conexión',()=>['js/revision-v42.js','escuela-v43.css','js/escuela-v43.js'].every(p=>html.includes(p)&&sw.includes('./'+p)&&read(p).length>0));
+ const UI=new Function(read('js/escuela-v43.js')+';return EscuelaUI;')();
+ const labor=UI.habituales({fijos:[0],km:[0,0,20,0,0]},[{wd:0,d:7},{wd:2,d:9},{wd:0,d:14},{wd:1,d:15}],{7:'Festivo'});
+ test('días habituales por horario y km, sin festivos',()=>labor.join()==='9,14');
  return resultados;
 }
 module.exports=run;

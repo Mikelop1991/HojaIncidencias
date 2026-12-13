@@ -56,10 +56,13 @@ async function comprobar(browser,base,mobile){
  assert.equal(await page.locator('.mon[data-k]').getAttribute('data-k'),'M1');
  await page.locator('#buscar').fill('');await page.locator('.mon[data-k="M2"]').waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
- await page.locator('.mon[data-k="M1"]').click();
+ await page.locator('#siguiente43').click();
  await page.locator('#ficha.abierta').waitFor();
  await page.locator('#obs').fill('Observación ficticia');
  await page.locator('.dia[data-d="7"]').click();
+ await page.locator('#habituales43').click();
+ assert.equal(await page.locator('[data-f-km]').textContent(),'50');
+ await page.locator('#deshacer43').click();
  assert.equal(await page.locator('[data-f-km]').textContent(),'12,5');
  assert.equal(await page.locator('#obs').inputValue(),'Observación ficticia');
  await page.locator('input[data-f="ausencias"]').fill('1,5');
@@ -83,7 +86,17 @@ async function comprobar(browser,base,mobile){
  descartar=true;await page.locator('#mGuardar').click();
  await page.waitForFunction(()=>window.__sent.some(b=>b.action==='lote'&&b.items.some(i=>i.action==='guardarMisDatos')));
  await page.locator('#tabRes').click();await page.locator('.inf-cab').waitFor();
+ await page.locator('.evolucion43 select').selectOption('km');
+ assert.equal(await page.locator('.serie b').innerText(),'12,5');
+ await page.locator('.serie button').click();
+ assert.equal(await page.locator('.serie button').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('.evolucion43 select').inputValue(),'km');
+ await page.locator('[data-zona43]').click();
+ await page.locator('#siguiente43').waitFor();
+ await page.locator('#tabRes').click();
+ await page.locator('.inf-cab').waitFor();
  await page.locator('#tabAse').click();await page.locator('.sk-view').waitFor({state:'visible'});assert.match(await page.locator('.sk-view').textContent(),/Preparación de asesoría/);await page.locator('#aseCopiar').waitFor();
+ await page.locator('[data-ir=".ase-preview-title"]').click();
  await page.locator('#aseBuscar').fill('Persona ficticia A');await page.waitForTimeout(250);
  await page.locator('#aseCopiar').click();
  await page.waitForFunction(()=>window.__copied.length>0);
@@ -95,7 +108,7 @@ async function comprobar(browser,base,mobile){
  assert.equal(await page.locator('html').getAttribute('data-tema'),'oscuro');
  await page.locator('[data-tema="claro"]').click();
  assert.equal(await page.locator('html').getAttribute('data-tema'),'claro');
- assert.match(await page.locator('#menu .meta').textContent(),/v42/);
+ assert.match(await page.locator('#menu .meta').textContent(),/v43/);
  // Nueva sesión de responsable, con mes cerrado y sin acceso a administración.
  await page.evaluate(()=>localStorage.clear());
  await page.addInitScript(()=>{window.__cerrado=true;});
