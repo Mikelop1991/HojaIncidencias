@@ -126,6 +126,17 @@ async function run(){
  test('backend real conserva orden, fila cero y totales',()=>backend.resultado.filas.map(f=>f[0]).join()==='200,300,100'&&backend.resultado.filas[1].slice(2).every(x=>x===0)&&JSON.stringify(backend.resultado.totales)===JSON.stringify([0,60,-25,32.5,88,5.5]));
  test('backend real utiliza una lectura mensual',()=>backend.lecturasMes===1);
  test('exportación D8 del backend conserva fila vacía',()=>I.exportarAsesoria(backend.resultado,'d8',C.celdaCopia).split('\n')[1]==='\t\t\t\t\t');
+ const R=require('../js/revision-v42.js');
+ const muestra=[{nombre:'Íñigo',ap1:'Díaz',estado:'pendiente',datos:{}},
+   {estado:'enviando',datos:{ausencias:'1.5'}},{estado:'enhoja',datos:{obs:'Revisar'}},
+   {estado:'error',datos:{km:0}},{estado:'guardado',datos:{partidos:1}}];
+ const grupo=R.preparar(muestra,'','todos').grupos;
+ test('solo confirmaciones reales completan el mes',()=>grupo.hechos.length===1 && grupo.pendientes.length===4);
+ test('observaciones e importes cuentan, cero no',()=>grupo.incidencias.length===3);
+ test('búsqueda por palabras sin tildes y en cualquier orden',()=>R.preparar(muestra,' diaz  inigo ','pendientes').lista[0]===muestra[0]);
+ test('la búsqueda no altera los totales',()=>R.preparar(muestra,'nadie','todos').grupos.todos.length===5);
+ test('grupo sin monitores',()=>R.preparar([],'','hechos').lista.length===0);
+ test('recursos de revisión disponibles sin conexión',()=>['js/revision-v42.js','revision-v42.css'].every(p=>html.includes(p)&&sw.includes('./'+p)&&read(p).length>0));
  return resultados;
 }
 module.exports=run;

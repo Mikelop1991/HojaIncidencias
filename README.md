@@ -4,5 +4,6 @@ App móvil (instalable) para que cada responsable apunte las incidencias mensual
 
 - **App:** https://mikelop1991.github.io/HojaIncidencias/
 - **Conexión con la hoja:** pegar la URL `/exec` de Apps Script en `config.js`.
-- **Backend:** carpeta `apps-script/` (Code.gs + Index.html), se pega en Extensiones → Apps Script de la hoja.
+- **Backend:** carpeta `apps-script/` (Code.gs + Index.html). Se configura en la hoja privada según la guía.
 - Guía completa: [GUIA.md](GUIA.md)
+- [Revisión v42, pruebas y continuidad](docs/REVISION-v42.md)

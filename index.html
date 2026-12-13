@@ -2,6 +2,18 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<script>
+  // Retirar el código del enlace antes de cargar recursos o añadir historial.
+  const codigoEnlace=(()=>{
+    const u=new URL(location.href), codigo=u.searchParams.get('c');
+    if(u.searchParams.has('c')){
+      u.searchParams.delete('c');
+      try{history.replaceState(history.state,'',u.href);}catch(_){}
+    }
+    return codigo;
+  })();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3121f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -717,6 +729,7 @@ button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:2
 body.modo-pdf #main .tarjeta,body.modo-pdf .inf-cab,body.modo-pdf .kpi{box-shadow:none}
 }
 </style>
+<link rel="stylesheet" href="revision-v42.css" media="screen">
 </head>
 <body>
 
@@ -725,14 +738,14 @@ body.modo-pdf #main .tarjeta,body.modo-pdf .inf-cab,body.modo-pdf .kpi{box-shado
   <div class="portada"><picture><source media="(min-width:900px)" srcset="fotos/equipo.jpg"><img src="fotos/equipo-movil.jpg" alt="Responsables de la Escuela"></picture></div>
   <div class="relleno"></div>
   <img class="logo-login" src="logos/fo-blanco.png" alt="Fundación Osasuna">
-  <div class="marca">Fundación · Escuela 26-27</div>
-  <h1>Registro de incidencias</h1>
-  <p>Apunta los viajes, ausencias y sustituciones de tus monitores desde el móvil.</p>
+  <div class="marca">Fundación Osasuna · 26/27</div>
+  <h1>Registro de<br>incidencias<span aria-hidden="true">.</span></h1>
+  <p>Registra los viajes, las ausencias y las sustituciones de tu equipo.</p>
   <div class="caja">
     <label for="codigo">Tu código de acceso</label>
-    <input id="codigo" maxlength="12" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="······">
+    <input id="codigo" type="password" aria-describedby="loginErr" maxlength="12" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="······">
     <button class="btn" id="entrar">Entrar</button>
-    <div class="err" id="loginErr"></div>
+    <div class="err" id="loginErr" role="alert"></div>
   </div>
 </section>
 
@@ -761,7 +774,7 @@ body.modo-pdf #main .tarjeta,body.modo-pdf .inf-cab,body.modo-pdf .kpi{box-shado
 </section>
 
 <!-- ======================= FICHA MONITOR ======================= -->
-<section id="ficha" aria-hidden="true">
+<section id="ficha" role="dialog" aria-modal="true" aria-labelledby="fNombre" aria-hidden="true" inert>
   <div class="fcab">
     <button class="icono" id="cerrarFicha" aria-label="Volver">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
@@ -780,7 +793,7 @@ body.modo-pdf #main .tarjeta,body.modo-pdf .inf-cab,body.modo-pdf .kpi{box-shado
   </div>
   <div class="menu-label">DATOS Y SINCRONIZACIÓN</div><button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v41</p>
+  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v42</p>
 </div></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -791,6 +804,7 @@ body.modo-pdf #main .tarjeta,body.modo-pdf .inf-cab,body.modo-pdf .kpi{box-shado
   <div class="acc"><button class="si oculto" id="instSi">Instalar</button><button class="no" id="instNo">Ahora no</button></div>
 </div>
 
+<script src="js/revision-v42.js"></script>
 <script src="js/core-v38.js"></script>
 <script src="js/infra-v40.js"></script>
 <script>
@@ -863,7 +877,7 @@ const api=crearLecturas((action,params)=>metricas.medir('API · '+action,()=>api
 const apiDirecta=crearTransporte({env:window,obtenerCodigo:()=>S.codigo,url:API_URL});
 
 function toast(msg, mal) {
-  const t = $('#toast'); t.textContent = msg; t.className = 'si' + (mal ? ' mal' : '');
+  const t = $('#toast'); t.onclick=null;t.style.pointerEvents='';t.dataset.espera=String(!mal&&msg.endsWith('confirmación del Excel'));t.textContent = msg; t.className = 'si' + (mal ? ' mal' : '');
   clearTimeout(toast._t); toast._t = setTimeout(() => t.className = '', 2600);
 }
 
@@ -894,6 +908,10 @@ function imgMini(nombre){ return `<img class="mini" src="${fotoDe(nombre)}" alt=
 /* ======================= LOGIN ======================= */
 function mostrarApp() {
   const u = S.user;
+  if((!u.admin && ['resumen','asesoria'].includes(S.tab))||(!u.responsables.length && S.tab==='mis')){
+    S.tab='monitores';
+    document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===S.tab));
+  }
   if (!u.meses.includes(S.mes)) S.mes = u.mesActual;
   if (!u.grupos.includes(S.grupo)) S.grupo = u.grupos[0];
   if (!u.responsables.includes(S.misResp)) S.misResp = u.responsables[0] || null;
@@ -910,6 +928,7 @@ function mostrarApp() {
 }
 
 async function entrar(codigo, silencioso) {
+  if(!codigo.trim()){ $('#loginErr').textContent='Escribe tu código de acceso.'; $('#codigo').focus(); return; }
   const btn = $('#entrar');
   if(btn.disabled||enviando)return;
   S.user=null;S.datos={};S.mis={};S.resumen=null;S.aseDatos={};S.antiguo=false;S.sinLote=false;falloCola=false;
@@ -940,7 +959,14 @@ async function entrar(codigo, silencioso) {
     precargar();
   } catch (e) {
     if (e.red && S.user) { marcarSinRed(true); return; }
-    S.user = null; $('#app').classList.add('oculto'); $('#login').classList.remove('oculto');
+    S.user = null;
+    // Si la validación falla, retirar también los paneles abiertos desde la caché.
+    S.ficha=null;S.datosMes=null;S.tab='monitores';
+    $('#ficha').classList.remove('abierta');$('#ficha').inert=true;$('#ficha').setAttribute('aria-hidden','true');
+    $('#menu').classList.add('oculto');$('#app').inert=false;
+    $('#main').replaceChildren();$('#fCuerpo').replaceChildren();$('#main').dataset.misEditado='0';
+    document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===S.tab));
+    $('#app').classList.add('oculto'); $('#login').classList.remove('oculto');
     if (!silencioso || !e.red) $('#loginErr').textContent = e.message;
     if (!e.red) { store.del('inc_codigo'); store.del('inc_cache_'+S.codigo); }
   } finally { btn.disabled = false; }
@@ -1005,17 +1031,27 @@ $('#conexion').onclick = () => {
   toast(falloCola?'Error de almacenamiento. No cierres la aplicación.':sinRed ? 'Sin conexión con el Excel. Los cambios se guardan en el móvil y se enviarán solos.'
     : S.cola.length ? 'Enviando cambios al Excel…'
     : ultimaOk ? 'Todo guardado en el Excel ✓ (última comprobación ' + ultimaOk.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}) + ')' : 'Comprobando conexión…');
-  enviarCola(); cargar(true);
+  enviarCola(); if(!misSinGuardar())cargar(true);
 };
 
 /* ======================= CABECERA ======================= */
+function misSinGuardar(){
+  return S.tab==='mis' && $('#main').dataset.misEditado==='1';
+}
+function permitirCambio(){
+  if(!misSinGuardar())return true;
+  if(!confirm('Hay cambios sin guardar en Mis datos. ¿Descartarlos y continuar?'))return false;
+  $('#main').dataset.misEditado='0';
+  return true;
+}
 function pintarMeses() {
   const c = $('#meses');
   c.innerHTML = S.user.meses.map(m => `<button class="mes ${m===S.mes?'on':''} ${S.user.cerrados.includes(m)?'mes-cerrado':'mes-abierto'}" data-m="${m}" aria-label="${m}, ${S.user.cerrados.includes(m)?'cerrado':'abierto'}">${m}${S.user.cerrados.includes(m)?'<span class="cand">🔒</span>':''}</button>`).join('');
-  c.querySelectorAll('.mes').forEach(b => b.onclick = () => { S.mes = b.dataset.m; store.set('inc_mes', S.mes); S.filtro=''; pintarMeses(); cargar(); });
+  c.querySelectorAll('.mes').forEach(b => b.onclick = () => { if(!permitirCambio())return; S.mes = b.dataset.m; store.set('inc_mes', S.mes); S.filtro=''; pintarMeses(); cargar(); });
   const on = c.querySelector('.on'); if (on) on.scrollIntoView({inline:'center', block:'nearest'});
 }
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  if(!permitirCambio())return;
   S.tab = t.dataset.tab;
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
   cargar();
@@ -1072,48 +1108,56 @@ function pintarListaVista() {
   const grupos = S.user.grupos.length > 1
     ? `<div class="grupos">${S.user.grupos.map(g => { const l = (S.datos[S.mes] && S.datos[S.mes].grupos[g]) || [], h = l.filter(m => m.estado === 'guardado').length;
         return `<button class="grupo ${g===S.grupo?'on':''}" data-g="${esc(g)}">${imgMini(g)}${esc(titulo(g))}${l.length ? ` <span class="gcount ${h===l.length?'lleno':''}">${h}/${l.length}</span>` : ''}</button>`; }).join('')}</div>` : '';
-  const total = d.monitores.length, hechos = d.monitores.filter(m => m.estado === 'guardado').length;
-  const f = S.filtro.toLowerCase();
   const modo=S.revisionFiltro||'todos';
-  const lista = d.monitores.filter(m => (!f || `${m.nombre} ${m.ap1} ${m.ap2}`.toLowerCase().includes(f)) && (modo==='todos'||(modo==='pendientes'&&m.estado!=='guardado')||(modo==='hechos'&&m.estado==='guardado')||(modo==='incidencias'&&(['ausencias','sust','km','peajes','partidos'].some(k=>Number(m.datos?.[k])!==0&&Number.isFinite(Number(m.datos?.[k])))||!!String(m.datos?.obs||'').trim()))));
-  const rapidos = bloq(d) ? [] : lista.filter(m => m.estado === 'pendiente' && !tieneViajes(m) && !['partidos','ausencias','sust','km','peajes'].some(k=>Number(m.datos?.[k])) && !String(m.datos?.obs||'').trim());
+  const {lista,grupos:porEstado}=RevisionMensual.preparar(d.monitores,S.filtro,modo);
+  const {total,guardado:hechos,enviando:enCurso,error:errores}=estadoRevision(d.monitores);
+  const pct=total?Math.min(hechos===total?100:99,Math.round(hechos/total*100)):0;
+  const filtros=[['todos','Todos'],['pendientes','Sin confirmar'],['hechos','Confirmados'],['incidencias','Incidencias']];
+  const rapidos = bloq(d) ? [] : lista.filter(admiteConfirmacionRapida);
+  const habilitados=new Set(rapidos);
+  const abierto=main.querySelector('.gestion-mes[open]')?.dataset.mes===d.mes;
   const aviso = avisoCierre(d) + avisoPendientes(d);
   main.innerHTML = `
     ${grupos}
     ${bloq(d) ? `<div class="aviso">🔒 ${esc(d.mes)} está cerrado: puedes consultar pero no modificar.</div>` : ''}
-    ${S.user.admin ? `<div class="bloqueo ${d.cerrado?'on':''}">
+    ${S.user.admin ? `<details class="gestion-mes" data-mes="${esc(d.mes)}" ${abierto?'open':''}>
+        <summary><span>${esc(d.mes)} · ${d.cerrado?'Bloqueado':'Abierto'}</span>Gestionar cierre</summary>
+        <div class="bloqueo ${d.cerrado?'on':''}">
         <div><b>${d.cerrado ? '🔒 ' + esc(d.mes) + ' bloqueado' : '🔓 ' + esc(d.mes) + ' abierto'}</b><br><span>${d.cerrado ? 'Los responsables solo pueden consultar. Tú sí puedes editar.' : 'Los responsables pueden apuntar y modificar.'}</span>${d.cerrado ? '' : selectorCierre(d.mes)}</div>
-        <button id="btnBloq">${d.cerrado ? 'Desbloquear' : 'Bloquear'}</button></div>` : ''}
-    <section class="panel-mensual">
-      <div class="panel-top"><div><div class="panel-eyebrow">ESCUELAS · CONTROL MENSUAL</div><h2>${esc(d.mes)} ${d.anio}</h2><p>${esc(titulo(d.grupo))}</p></div><div class="panel-ring" style="--pct:${total?hechos/total*100:0}%"><div><b>${total?Math.round(hechos/total*100):0}%</b><small>Revisado</small></div></div></div>
-      <div class="panel-stats"><div><small>Monitores</small><b>${total}</b></div><div><small>Confirmados</small><b>${hechos}</b></div><div><small>Sin confirmar</small><b>${total-hechos}</b></div></div>
-      ${total&&hechos===total?'<p class="panel-completo">✓ Grupo completo</p>':''}
+        <button id="btnBloq">${d.cerrado ? 'Desbloquear' : 'Bloquear'}</button></div></details>` : ''}
+    <section class="bandeja">
+      <div class="periodo"><div><small>CONTROL MENSUAL</small><h2>${esc(d.mes)} ${d.anio}</h2><p>${esc(titulo(d.grupo))}</p></div>
+        <div class="avance"><strong>${pct}%</strong><span>${hechos} de ${total} confirmados</span>
+        <progress value="${hechos}" max="${total||1}" aria-label="Monitores confirmados"></progress></div>
+      </div>
+      ${enCurso||errores?`<div class="transito">${[enCurso&&enCurso+' en envío',errores&&errores+' con error'].filter(Boolean).join(' · ')}</div>`:''}
+      <div class="segmentos">${filtros.map(([k,t])=>`<button data-rf="${k}" aria-pressed="${modo===k}"><b>${porEstado[k].length}</b><span>${t}</span></button>`).join('')}</div>
     </section>
-    <div class="panel-lista"><div class="panel-lista-titulo"><h2>Monitores</h2><span>${lista.length} de ${total}</span></div>
-    <div class="panel-busqueda"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input class="buscar" id="buscar" placeholder="Buscar por nombre…" value="${esc(S.filtro)}"></div>
-    <div class="revision-filtros">${[['todos','Todos'],['pendientes','Sin confirmar'],['hechos','Confirmados'],['incidencias','Con incidencias']].map(([k,t])=>`<button class="${modo===k?'on':''}" data-rf="${k}">${t}</button>`).join('')}</div></div>
+    <div class="buscador-mes"><h2>Monitores <small aria-live="polite">${lista.length} de ${total}</small></h2>
+      <div class="panel-busqueda"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input type="search" class="buscar" id="buscar" aria-label="Buscar monitor" placeholder="Nombre o apellido" value="${esc(S.filtro)}"></div>
+    </div>
     ${aviso}
     ${rapidos.length > 1 ? `<button class="lote-ok" id="loteOk"><span><b>${rapidos.length} pendientes</b></span><span class="lote-btn">✓ Todos OK, sin incidencias</span></button>` : ''}
     <div class="lista">${lista.map(m => {
-      const rapido = !bloq(d) && (m.estado === 'pendiente' || m.estado === 'enhoja' || m.estado === 'error') && (!tieneViajes(m) || m.estado === 'enhoja');
-      return `${rapido ? `<div class="swipe" data-sw="${esc(m.key)}"><span class="swipe-ok">✓ Todo OK</span>` : ''}<div class="mon" role="button" tabindex="0" data-k="${esc(m.key)}">
+      const rapido = habilitados.has(m);
+      return `${rapido ? `<div class="swipe" data-sw="${esc(m.key)}"><span class="swipe-ok">✓ Todo OK</span>` : ''}<div class="mon" data-estado="${esc(m.estado||'pendiente')}" role="button" tabindex="0" data-k="${esc(m.key)}">
         ${avatarMon(m)}
         <div class="info">
           <div class="nom">${esc(m.nombre)} ${esc(m.ap1)} ${esc(m.ap2)}</div>
           <div class="sub">${tieneViajes(m)?DIAS_CORTOS.map((x,i)=> m.km && m.km[i]
             ? `<span class="dk"><span class="d ${m.fijos.includes(i)?'fijo':''}">${x}</span><small>${String(m.km[i]).replace('.',',')} km</small></span>`
-            : `<span class="d ${m.fijos.includes(i)?'fijo':''}">${x}</span>`).join('') : `<span class="mon-sin-viajes">${['ausencias','sust','km','peajes','partidos'].some(k=>Number(m.datos?.[k]))||String(m.datos?.obs||'').trim()?'Sin desplazamientos habituales':'Sin incidencias registradas · sin viajes habituales'}</span>`}</div>
+            : `<span class="d ${m.fijos.includes(i)?'fijo':''}">${x}</span>`).join('') : `<span class="mon-sin-viajes">${RevisionMensual.conIncidencias(m)?'Sin viajes habituales':'Sin viajes ni incidencias'}</span>`}</div>
           <div class="inc-mini">${[['ausencias','Aus.'],['sust','Sust.'],['km','Km'],['peajes','€'],['partidos','Liga']].filter(([k])=>Number(m.datos?.[k])).map(([k,t])=>`<span>${t} ${esc(fmt(m.datos[k]))}</span>`).join('')}</div>
         </div>
         ${m.estado ? `<span class="estado ${m.estado}">${{guardado:'✓ Hecho',pendiente:'Pendiente',enhoja:'En hoja',enviando:'↑ Enviando',error:'⚠ Error'}[m.estado]}</span>` : ''}
-        ${rapido ? `<button class="rapido" data-ok="${esc(m.key)}" aria-label="Todo OK, sin incidencias" title="Todo OK, sin incidencias">✓</button>` : ''}
-      </div>${rapido ? '</div>' : ''}`; }).join('') || '<div class="vacio">No hay monitores.</div>'}
+        ${rapido ? `<button class="rapido" data-ok="${esc(m.key)}" aria-label="Confirmar sin incidencias a ${esc(m.nombre)} ${esc(m.ap1)}" title="Todo OK, sin incidencias">✓</button>` : ''}
+      </div>${rapido ? '</div>' : ''}`; }).join('') || (total?'<div class="vacio">Sin coincidencias. <button id="restablecer">Ver todos</button></div>':'<div class="vacio">No hay monitores en este grupo.</div>')}
     </div>
     ${rapidos.length && !S._ayudaRapido ? '<p class="meta">Quien tiene km: toca su nombre y marca los días de viaje. Quien no tiene viajes ni incidencias: pulsa ✓ o deslízalo a la derecha.</p>' : ''}`;
   main.querySelectorAll('.grupo').forEach(b => b.onclick = () => { S.grupo = b.dataset.g; store.set('inc_grupo', S.grupo); S.filtro=''; pintar(); });
   main.querySelectorAll('.mon').forEach(b => {
     b.onclick = e => { if (e.target.closest('.rapido') || b.dataset.swiped) return; abrirFicha(d.monitores.find(m => m.key === b.dataset.k)); };
-    b.onkeydown = e => { if (e.key === 'Enter') b.click(); };
+    b.onkeydown = e => { if(e.target===b && (e.key==='Enter'||e.key===' ')){e.preventDefault();b.click();} };
   });
   const bb = $('#btnBloq'); if (bb) bb.onclick = () => bloquearMeses([d.mes], !d.cerrado);
   ligarSelectorCierre(main);
@@ -1127,14 +1171,18 @@ function pintarListaVista() {
     if (!confirm(`Se darán por buenos ${rapidos.length} monitores, sin viajes ni incidencias. Podrás cambiar cualquiera después. ¿Continuar?`)) return;
     confirmarSinIncidencias(rapidos);
   };
-  main.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{S.revisionFiltro=b.dataset.rf;pintarLista();});
+  main.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{S.revisionFiltro=b.dataset.rf;pintarLista();main.querySelector('[data-rf="'+S.revisionFiltro+'"]').focus({preventScroll:true});});
+  if($('#restablecer'))$('#restablecer').onclick=()=>{S.filtro='';S.revisionFiltro='todos';pintarLista();$('#buscar').focus();};
   const bus = $('#buscar');
   if (bus) bus.oninput = () => { S.filtro=bus.value;clearTimeout(bus._t);bus._t=setTimeout(()=>{if($('#buscar')!==bus||S.tab!=='monitores'||S.ficha)return;const pos=bus.selectionStart;const foco=document.activeElement===bus;pintarLista();const nb=$('#buscar');if(foco&&nb){nb.focus();nb.setSelectionRange(pos,pos);}},120); };
 }
 
-/** Guarda uno o varios monitores con su propuesta (días fijos sin festivos) y sin incidencias. */
+function admiteConfirmacionRapida(m){
+  return m.estado==='pendiente' && !tieneViajes(m) && !RevisionMensual.conIncidencias(m);
+}
 function confirmarSinIncidencias(lista) {
   const dm = S.datosMes;
+  if(!dm || bloq(dm) || lista.some(m=>!m || !dm.monitores.includes(m) || !admiteConfirmacionRapida(m)))return;
   lista.forEach(m => {
     const dias = [...seleccionInicial(m, dm)].sort((a,b)=>a-b);
     const conteo = [0,0,0,0,0]; dias.forEach(x => { const w = new Date(dm.anio, dm.mesNum-1, x).getDay(); if (w>=1&&w<=5) conteo[w-1]++; });
@@ -1189,7 +1237,13 @@ function ligarDeslizar(main, d) {
       if (dx > 100) {
         card.style.transform = 'translateX(110%)'; card.dataset.swiped = '1';
         if (navigator.vibrate) navigator.vibrate(15);
-        setTimeout(() => confirmarSinIncidencias([d.monitores.find(m => m.key === w.dataset.sw)]), 180);
+        setTimeout(() => {
+          if(w.isConnected && S.datosMes===d && S.tab==='monitores' && !S.ficha && !bloq(d)){
+            confirmarSinIncidencias([d.monitores.find(m => m.key === w.dataset.sw)]);
+          }else{
+            card.style.transform='';w.classList.remove('listo','deslizando');
+          }
+        },180);
       } else { card.style.transform = ''; w.classList.remove('listo','deslizando'); }
       if (dx > 8) { card.dataset.swiped = '1'; setTimeout(() => delete card.dataset.swiped, 400); }
     });
@@ -1278,7 +1332,10 @@ function abrirFicha(m, continuar=false) {
   $('#guardar').classList.toggle('oculto', bloq(dm));
   $('#guardarSiguiente').classList.toggle('oculto',bloq(dm));
   $('#ficha').classList.add('abierta'); $('#ficha').setAttribute('aria-hidden','false');
+  $('#app').inert=true;
+  $('#ficha').inert=false;
   $('#ficha').scrollTop = 0;
+  $('#cerrarFicha').focus({preventScroll:true});
   if(!continuar) try { history.pushState({ficha:1}, ''); } catch(e) {}
 }
 
@@ -1287,7 +1344,14 @@ function cerrarFicha(desdeHistorial) {
     if (desdeHistorial) try { history.pushState({ficha:1}, ''); } catch(e) {}
     return;
   }
+  const clave=S.ficha?.m.key;
   S.ficha = null;
+  $('#app').inert=false;
+  $('#ficha').inert=true;
+  if(S.user && S.tab==='monitores' && S.datosMes){
+    pintarLista();
+    (Array.from(document.querySelectorAll('.mon[data-k]')).find(el=>el.dataset.k===clave)||$('#buscar'))?.focus({preventScroll:true});
+  }
   $('#ficha').classList.remove('abierta'); $('#ficha').setAttribute('aria-hidden','true');
   try { if (!desdeHistorial && history.state && history.state.ficha) history.back(); } catch(e) {}
 }
@@ -1306,7 +1370,7 @@ function pintarFichaVista() {
   if (hab.length) celdas += '<div class="vacio-dia"></div>'.repeat(hab[0].wd);
   hab.forEach(h => {
     const cls = ['dia', (m.fijos.includes(h.wd)||Number(m.km?.[h.wd])>0)?'fijo':'', F.sel.has(h.d)?'on':'', fest[h.d]?'fest':'', esHoyMes&&hoy.getDate()===h.d?'hoy':''].join(' ');
-    celdas += `<button class="${cls}" data-d="${h.d}" aria-pressed="${F.sel.has(h.d)}" ${bloq(dm)?'disabled':''} title="${esc(fest[h.d]||'')}">${h.d}${fest[h.d]?'<small>fest.</small>':''}</button>`;
+    celdas += `<button class="${cls}" data-d="${h.d}" aria-label="${h.d} de ${esc(dm.mes)}${fest[h.d]?', '+esc(fest[h.d]):''}" aria-pressed="${F.sel.has(h.d)}" ${bloq(dm)?'disabled':''} title="${esc(fest[h.d]||'')}">${h.d}${fest[h.d]?'<small>fest.</small>':''}</button>`;
   });
   const conteo = [0,0,0,0,0]; hab.forEach(h => { if (F.sel.has(h.d)) conteo[h.wd]++; });
   const sinMarcar = hab.filter(h => m.fijos.includes(h.wd) && !fest[h.d] && !F.sel.has(h.d)).length;
@@ -1347,7 +1411,7 @@ function pintarFichaVista() {
       <div class="f-seccion"><span class="f-num">${sinViajes?'02':'03'}</span><h3>Observaciones e historial</h3></div>
       <p class="ayuda">Motivo de la ausencia, a quién sustituye y qué día, etc.</p>
       <div class="chips">${['Sustituye a ','Falta el ','Formación ','Comparte coche'].map(c=>`<button class="chip" data-chip="${c}" ${bloq(dm)?'disabled':''}>${c.trim()}…</button>`).join('')}</div>
-      <textarea id="obs" placeholder="Ej.: Sustituye a Víctor en Griseras el 3/11" ${bloq(dm)?'disabled':''}>${esc(F.v.obs)}</textarea>
+      <textarea id="obs" aria-label="Observaciones del monitor" placeholder="Ej.: Sustituye a Víctor en Griseras el 3/11" ${bloq(dm)?'disabled':''}>${esc(F.v.obs)}</textarea>
       <button class="hist-btn" id="verHist">🕑 Ver historial de cambios</button><div id="hist"></div>
       ${m.actualizado ? `<div class="meta">Última vez guardado ${new Date(m.actualizado).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${m.por?' por '+esc(m.por):''}</div>`:''}
     </div>`;
@@ -1422,7 +1486,7 @@ function guardarFicha(siguiente) {
   if(falloCola){toast('No se ha podido guardar localmente. No cierres la app.',true);return;}
   F.sucio = false;
   const orden=dm.monitores, pos=orden.indexOf(m);const prox=siguiente?[...orden.slice(pos+1),...orden.slice(0,pos)].find(x=>['pendiente','enhoja','error'].includes(x.estado)):null;
-  if(prox&&!falloCola){pintarLista();abrirFicha(prox,true);}else{cerrarFicha(false);pintarLista();}
+  if(prox&&!falloCola){pintarLista();abrirFicha(prox,true);}else{cerrarFicha(false);}
   toast(falloCola?'No se ha podido guardar localmente. No cierres la app.':'Pendiente de confirmación del Excel',falloCola);
   enviarCola();
 };
@@ -1454,6 +1518,9 @@ async function enviarCola() {
       const completo=aplicarRespuestas(paquete,res);
       if(!completo){if(!falloCola)setTimeout(enviarCola,8000);break}
       marcarSinRed(false);
+      if(!S.cola.length && $('#toast').dataset.espera==='true'){
+        clearTimeout(toast._t);$('#toast').className='';$('#toast').dataset.espera='false';
+      }
     }
   } finally { enviando = false; guardarCache(); actualizarAvisos(); }
 }
@@ -1499,20 +1566,20 @@ function pintarMisDatos(d) {
     <section class="panel-mensual mis-panel"><div class="panel-eyebrow">ESCUELAS · RESPONSABLE</div><div class="panel-top"><div><h2>Mis datos</h2><p>${esc(d.responsable)} · ${esc(S.mes)}</p></div></div><div class="panel-stats mis-stats">${[['mKm','Kilómetros',v.km],['o-partidos','Liga',v.partidos],['o-sust','Sustituciones',v.sust],['mPeajes','Peajes €',v.peajes]].map(([k,t,n])=>`<div><small>${t}</small><b data-m-resumen="${k}">${esc(fmt(n)||'0')}</b></div>`).join('')}</div></section><div class="mis"><div class="tarjeta">
       <h3>${esc(d.responsable)} · ${esc(S.mes)}</h3>
       <p class="ayuda">Tus propios kilómetros, partidos y sustituciones del mes.</p>
-      <div class="campo"><div class="et">Km totales del mes</div><div class="sufijo"><input class="num" id="mKm" inputmode="decimal" value="${fmt(v.km)}" placeholder="0" ${dis}>km</div></div>
+      <div class="campo"><div class="et">Km totales del mes</div><div class="sufijo"><input class="num" id="mKm" aria-label="Kilómetros totales del mes" inputmode="decimal" value="${fmt(v.km)}" placeholder="0" ${dis}>km</div></div>
       <div class="campo"><div class="et">Partidos de liga<small>Cubiertos sin otro monitor</small></div>
         <div class="paso"><button data-m="partidos" data-delta="-1" ${dis}>−</button><output id="o-partidos">${v.partidos}</output><button data-m="partidos" data-delta="1" ${dis}>+</button></div></div>
       <div class="campo"><div class="et">Sustituciones<small>Admite decimales</small></div>
         <div class="paso"><button data-m="sust" data-delta="-1" ${dis}>−</button><input class="num" id="o-sust" inputmode="decimal" aria-label="Sustituciones" value="${esc(fmt(v.sust))}" placeholder="0" ${dis}><button data-m="sust" data-delta="1" ${dis}>+</button></div></div>
-      <div class="campo"><div class="et">Peajes</div><div class="sufijo"><input class="num" id="mPeajes" inputmode="decimal" value="${fmt(v.peajes)}" placeholder="0,00" ${dis}>€</div></div>
+      <div class="campo"><div class="et">Peajes</div><div class="sufijo"><input class="num" id="mPeajes" aria-label="Peajes en euros" inputmode="decimal" value="${fmt(v.peajes)}" placeholder="0,00" ${dis}>€</div></div>
     </div>
     <div class="tarjeta">
       <h3>Observaciones</h3>
       <p class="ayuda">Detalle de viajes, sustituciones, material…</p>
-      <textarea id="mObs" ${dis} placeholder="Ej.: 2 viajes Zizur - Ayegui - Zizur (159 km)">${esc(v.obs)}</textarea>
+      <textarea id="mObs" aria-label="Observaciones del responsable" ${dis} placeholder="Ej.: 2 viajes Zizur - Ayegui - Zizur (159 km)">${esc(v.obs)}</textarea>
     </div></div>
     ${bloq(d) ? '' : '<button class="btn" id="mGuardar">Guardar mis datos</button>'}`;
-  main.querySelectorAll('.grupo[data-r]').forEach(b => b.onclick = () => { S.misResp = b.dataset.r; cargar(); });
+  main.querySelectorAll('.grupo[data-r]').forEach(b => b.onclick = () => { if(!permitirCambio())return; S.misResp = b.dataset.r; cargar(); });
   main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
     const f = b.dataset.m, min = f === 'sust' ? -99 : 0;
     if(f==='sust'){const i=$('#o-sust');const n=aNum(i.value);if(i.value.trim()!==''&&n===null){toast('Introduce un número válido.',true);return;}v.sust=Math.max(min,Number(((n||0)+(+b.dataset.delta)).toFixed(10)));i.value=fmt(v.sust);}else{v[f]=Math.max(min,(v[f]||0)+(+b.dataset.delta));$('#o-'+f).textContent=v[f];}
@@ -2056,7 +2123,7 @@ $('#diagLimpiar').onclick=()=>{metricas.limpiar();consultasReutilizadas=0;pintar
 $('#cerrarMenu').onclick=()=>$('#menu').classList.add('oculto');
 $('#menu').onclick = e => { if (e.target.id === 'menu') $('#menu').classList.add('oculto'); };
 $('#revisarEnvios').onclick = mostrarEnvios;
-$('#recargar').onclick = () => { $('#menu').classList.add('oculto'); enviarCola(); cargar(true); };
+$('#recargar').onclick = () => { if(!permitirCambio())return; $('#menu').classList.add('oculto'); enviarCola(); cargar(true); };
 $('#instalar').onclick = async () => {
   $('#menu').classList.add('oculto');
   if (eventoInstalar) { eventoInstalar.prompt(); eventoInstalar = null; return; }
@@ -2065,6 +2132,7 @@ $('#instalar').onclick = async () => {
 };
 $('#salir').onclick = () => {
   if (S.cola.length || enviando || falloCola || rechazadosLocales().length) {toast('Revisa y resuelve los envíos pendientes o rechazados antes de cerrar sesión.',true);return;}
+  if(!permitirCambio())return;
   store.del('inc_codigo'); store.del('inc_cache_'+S.codigo); store.del('inc_cola_'+S.codigo); location.reload();
 };
 
@@ -2073,12 +2141,12 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !(window.g
   navigator.serviceWorker.register('sw.js').catch(()=>{});
   navigator.serviceWorker.addEventListener('message', e => {
     if (e.data !== 'nueva-version') return;
-    const t = $('#toast'); t.innerHTML = 'Hay una versión nueva · <u>Actualizar</u>'; t.className = 'si'; t.style.pointerEvents = 'auto';
-    t.onclick = () => {if(S.cola.length||enviando||falloCola||S.ficha){toast('Termina y sincroniza los cambios antes de actualizar.',true);return}if(confirm('¿Actualizar la aplicación? Guarda primero cualquier edición abierta.'))location.reload();};
+    const t = $('#toast'); clearTimeout(toast._t);t.dataset.espera='false';t.innerHTML = 'Hay una versión nueva · <u>Actualizar</u>'; t.className = 'si'; t.style.pointerEvents = 'auto';
+    t.onclick = () => {if(S.cola.length||enviando||falloCola||S.ficha||misSinGuardar()){toast('Termina y sincroniza los cambios antes de actualizar.',true);return}if(confirm('¿Actualizar la aplicación? Guarda primero cualquier edición abierta.'))location.reload();};
   });
 }
 (function(){
-  const url = new URLSearchParams(location.search).get('c');   // enlace directo: ...?c=CODIGO
+  const url = codigoEnlace;   // enlace directo: ...?c=CODIGO
   const guardado = url || store.get('inc_codigo');
   if (guardado) { $('#codigo').value = guardado; entrar(guardado, !url); }
 })();
