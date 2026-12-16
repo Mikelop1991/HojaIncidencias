@@ -792,9 +792,9 @@ body.modo-pdf #main .tarjeta,body.modo-pdf .inf-cab,body.modo-pdf .kpi{box-shado
   <div class="temas" role="radiogroup" aria-label="Tema">
     <button data-tema="auto">🌓 Automático</button><button data-tema="claro">☀️ Día</button><button data-tema="oscuro">🌙 Noche</button>
   </div>
-  <div class="menu-label">DATOS Y SINCRONIZACIÓN</div><button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div>
+  <div class="menu-label">DATOS Y SINCRONIZACIÓN</div><button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div><p class="ayuda" id="versionServidor"></p><button class="btn sec oculto" id="diagConfirmaciones">Diagnosticar confirmaciones del grupo</button><div id="resultadoConfirmaciones" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v44</p>
+  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v45</p>
 </div></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -822,7 +822,7 @@ const metricas=crearMetricas(()=>performance.now());
 let consultasReutilizadas=0;
 
 const DIAS_CORTOS = ['L','M','X','J','V'];
-const VERSION_REQUERIDA = '2026-12-16';   // versión de Code.gs que necesita esta app
+const VERSION_REQUERIDA = '2026-12-16.2';   // versión de Code.gs que necesita esta app
 const DIAS_LARGOS = ['Lunes','Martes','Miércoles','Jueves','Viernes'];
 const MESES_NUM = {Octubre:10,Noviembre:11,Diciembre:12,Enero:1,Febrero:2,Marzo:3,Abril:4,Mayo:5,Junio:6};
 
@@ -841,6 +841,29 @@ function mostrarEnvios(){
  const panel=$('#detalleEnvios');panel.hidden=false;panel.replaceChildren();
  const lista=rechazadosLocales(), p=document.createElement('p');p.textContent=S.cola.length+' en cola · '+lista.length+' rechazados. Comprueba los datos en la hoja antes de descartar o corregir un envío.';panel.append(p);
  lista.forEach((x,i)=>{const box=document.createElement('div');box.className='tarjeta';const t=document.createElement('p');const q=x.operacion.params;t.textContent=q.mes+' · '+(q.grupo||q.responsable||'')+' · '+(q.key||'Datos propios')+': '+x.error;box.append(t);const b=document.createElement('button');b.type='button';b.className='btn sec';b.textContent='Ver datos del envío';b.onclick=()=>{const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px';pre.textContent=JSON.stringify(q,null,2);box.append(pre);b.disabled=true};box.append(b);const d=document.createElement('button');d.type='button';d.className='btn sec';d.textContent='Marcar como revisado';d.onclick=()=>{if(!confirm('¿Has comprobado o corregido este envío? Se quitará de la lista local, sin modificar la hoja.'))return;const actual=rechazadosLocales();const pos=actual.findIndex(y=>JSON.stringify(y)===JSON.stringify(x));if(pos<0)return;actual.splice(pos,1);if(!store.setJ('inc_rechazos_'+S.codigo,actual)){toast('No se pudo guardar la revisión',true);return}estadoConexion();mostrarEnvios()};box.append(d);panel.append(box)});
+}
+
+// El backend nuevo acredita la lectura posterior; para el antiguo, verificar con una
+// consulta independiente y fresca. Un resultado incierto se archiva, nunca se repite a ciegas.
+async function verificarRespuestas(paquete,res,leer){
+  if(!Array.isArray(res))return res;
+  const lecturas=new Map(),normal=v=>v==null||v===''?0:Number(v);
+  return Promise.all(res.map(async(r,i)=>{
+    const it=paquete[i];
+    if(!it||it.action!=='guardarMonitor'||!r?.ok||r.data?.confirmado===true)return r;
+    const p=it.params,k=JSON.stringify([p.mes,p.grupo]);
+    try{
+      if(!lecturas.has(k))lecturas.set(k,Promise.resolve().then(()=>leer(p)));
+      const d=await lecturas.get(k);
+      const m=(d.grupos?.[p.grupo]||d.monitores||[]).find(x=>x.key===p.key);
+      const dias=v=>JSON.stringify([...(v||[])].sort((a,b)=>a-b));
+      if(!m||m.estado!=='guardado'||dias(m.dias)!==dias(p.dias)||
+          ['partidos','ausencias','sust','km','peajes'].some(x=>normal(m.datos?.[x])!==normal(p[x]))||
+          String(m.datos?.obs||'').trim()!==String(p.obs||'').trim())
+        return {ok:false,error:'CONFIRMACION NO VERIFICADA: la lectura del servidor no coincide. Comprueba el registro en la hoja antes de confirmar de nuevo.'};
+      return {...r,data:{...r.data,confirmado:true,actualizado:m.actualizado||r.data?.actualizado}};
+    }catch(e){return {ok:false,error:'CONFIRMACION NO VERIFICADA: el envío respondió, pero no se pudo comprobar su persistencia. Revisa la hoja antes de reenviar.'};}
+  }));
 }
 
 function aplicarRespuestas(paquete,res){
@@ -926,6 +949,8 @@ function mostrarApp() {
   $('#tabAse').classList.toggle('oculto', !u.admin);
   const viejo = u.admin && (u.version || '') < VERSION_REQUERIDA;
   $('#avisoVersion').classList.toggle('oculto', !viejo);
+  $('#versionServidor').textContent='Servidor Apps Script: '+(u.version||'versión desconocida')+' · requerido: '+VERSION_REQUERIDA;
+  $('#diagConfirmaciones').classList.toggle('oculto',!u.admin);
   document.body.classList.toggle('una-tab', [...document.querySelectorAll('.tab')].filter(t => !t.classList.contains('oculto')).length < 2);
   pintarMeses();
 }
@@ -1554,6 +1579,7 @@ async function enviarCola() {
         }
         // Las respuestas parciales se procesan por identidad, no por posición de la cola actual.
       }
+      res=await verificarRespuestas(paquete,res,p=>apiDirecta('mes',{mes:p.mes,grupo:p.grupo,fresco:true}));
       const completo=aplicarRespuestas(paquete,res);
       if(!completo){if(!falloCola)setTimeout(enviarCola,8000);break}
       marcarSinRed(false);
@@ -2180,6 +2206,19 @@ $('#diagLimpiar').onclick=()=>{metricas.limpiar();consultasReutilizadas=0;pintar
 $('#cerrarMenu').onclick=()=>$('#menu').classList.add('oculto');
 $('#menu').onclick = e => { if (e.target.id === 'menu') $('#menu').classList.add('oculto'); };
 $('#revisarEnvios').onclick = mostrarEnvios;
+$('#diagConfirmaciones').onclick=async()=>{
+  if(!S.user?.admin)return;
+  const b=$('#diagConfirmaciones'),panel=$('#resultadoConfirmaciones');
+  b.disabled=true;panel.hidden=false;panel.textContent='Comprobando datos reales del mes y del grupo…';
+  try{
+    const d=await apiDirecta('diagnosticoConfirmaciones',{mes:S.mes,grupo:S.grupo});
+    panel.replaceChildren();
+    const p=document.createElement('p');p.textContent=d.mes+' · '+d.grupo+' · servidor '+d.version+' · '+d.confirmados+'/'+d.total+' confirmados · '+d.filasDias+' registros en _Dias · '+d.duplicados+' duplicados.';panel.append(p);
+    const aviso=document.createElement('p');aviso.textContent=d.configuracionCompartida?'Aviso: el servidor lee la configuración en el mismo archivo que el registro. Comprueba la configuración privada antes de modificarla.':(d.configuracionFijada?'Configuración privada fijada.':'Configuración separada; sin ID fijado.');panel.append(aviso);
+    for(const x of d.problemas||[]){const e=document.createElement('p');e.textContent=x.nombre+': '+x.motivo+' ('+x.tipoDias+'). Viajes hoja: '+x.conteo.join(', ')+' · días guardados: '+(x.dias===null?'no válidos':x.dias.join(', '))+(x.fecha?' · '+x.fecha:'');panel.append(e);}
+  }catch(e){panel.textContent='Diagnóstico no disponible: '+e.message+' · servidor detectado '+(S.user?.version||'desconocido')+'. Comprueba la implementación de Apps Script.';}
+  finally{b.disabled=false;}
+};
 $('#recargar').onclick = () => { if(!permitirCambio())return; $('#menu').classList.add('oculto'); enviarCola(); cargar(true); };
 $('#instalar').onclick = async () => {
   $('#menu').classList.add('oculto');
