@@ -63,10 +63,13 @@ function ss_() {
   return _registro;
 }
 /** Hoja donde están _Accesos, _Monitores... (la propia Excel, salvo que el script viva en otra hoja). */
+var _configuracion = null;
 function cfg_() {
-  var id = PropertiesService.getScriptProperties().getProperty('ID_CONFIGURACION_PRIVADA');
-  if (id) return SpreadsheetApp.openById(id);
-  return SpreadsheetApp.getActiveSpreadsheet() || ss_();
+  if (!_configuracion) {
+    var id = PropertiesService.getScriptProperties().getProperty('ID_CONFIGURACION_PRIVADA');
+    _configuracion = id ? SpreadsheetApp.openById(id) : (SpreadsheetApp.getActiveSpreadsheet() || ss_());
+  }
+  return _configuracion;
 }
 // Ejecutar SOLO desde el editor de la hoja de configuración privada si el diagnóstico
 // detecta que la web utiliza la hoja compartida. Nunca se copian ni borran pestañas.
@@ -79,6 +82,7 @@ function fijarConfiguracionPrivada() {
   var props = PropertiesService.getScriptProperties(), anterior = props.getProperty('ID_CONFIGURACION_PRIVADA');
   if (anterior && anterior !== activa.getId()) throw new Error('Ya hay otra configuración fijada. No se modifica automáticamente.');
   props.setProperty('ID_CONFIGURACION_PRIVADA',activa.getId());
+  _configuracion = activa;
   limpiarCache_(); MESES.forEach(invalidarMes_);
   return 'Configuración privada fijada. No se han movido ni borrado datos.';
 }
@@ -505,7 +509,7 @@ function codificarDias_(dias) { return dias.length ? dias.join(',') + ',' : 'SIN
 function leerDias_(valor) {
   if (valor === '' || valor == null || valor === 'SIN VIAJES') return [];
   if (typeof valor !== 'string' && typeof valor !== 'number') return null;
-  var texto = String(valor).trim();
+  var texto = String(valor).trim().replace(/\s*,\s*/g,',');
   if (!/^\d{1,2}(,\d{1,2})*,?$/.test(texto)) return null;
   var dias = texto.split(',').filter(Boolean).map(Number);
   if (dias.some(function(d){return d < 1 || d > 31;}) || uniq_(dias).length !== dias.length) return null;
@@ -572,7 +576,7 @@ function datosMesTodos_(mes, aj, snapshot) {
     var dias = todosDias[norm_(g)] || {};
     porGrupo[g] = monitoresDelGrupo_(mes, g, hm, fijos).map(function (m) {
       var r = m._r, d = dias[claveDias_(m.key)];
-      if (d && !Array.isArray(d.dias)) d = null;
+      if (d && (!Array.isArray(d.dias) || d.dias.some(function(dd){return dd > new Date(y,mn,0).getDate();}))) d = null;
       delete m._r;
       m.datos = { conteo: [null, null, null, null, null], partidos: null, ausencias: null, sust: null, km: null, peajes: null, obs: '' };
       if (r) {
@@ -838,6 +842,7 @@ function comprobarPersistencia_(esperados,out) {
       var motivo = !d ? 'No aparece el registro en _Dias' :
         !Array.isArray(d.dias) ? 'Formato de días inválido en _Dias' :
         JSON.stringify(d.dias)!==JSON.stringify(e.dias) ? 'Los días leídos no coinciden con los enviados' :
+        !Number.isFinite(Date.parse(d.actualizado)) || Math.abs(Date.parse(d.actualizado)-e.fecha)>1000 || norm_(d.por)!==norm_(e.por) ? 'La fecha o el responsable de la confirmación no coinciden' :
         !filas[k] ? 'No se encuentra la fila mensual' :
         JSON.stringify(filas[k])!==JSON.stringify(e.datos) ? 'Los importes o viajes leídos no coinciden con los enviados' : '';
       e.indices.forEach(function(i){
@@ -887,7 +892,7 @@ function guardarVariosMonitores_(codigo, lista) {
         put(c.km, num_(p.km)); put(c.peajes, num_(p.peajes)); put(c.obs, String(p.obs || '').trim());
         cambiadas[fi] = true;
         var kd = idDias_(mes,p.grupo,p.key), filaD = [mes, p.grupo, p.key, codificarDias_(dias), ahora, u.persona];
-        esperados[kd] = {mes:mes,grupo:p.grupo,key:p.key,dias:dias,datos:datosVerificables_(r,c),indices:(esperados[kd] || {indices:[]}).indices.concat(i)};
+        esperados[kd] = {mes:mes,grupo:p.grupo,key:p.key,dias:dias,datos:datosVerificables_(r,c),fecha:ahora.getTime(),por:u.persona,indices:(esperados[kd] || {indices:[]}).indices.concat(i)};
         if (kd in idxD) cambiosD.push({ fila: idxD[kd] + 2, v: filaD.slice(3) });
         else if (kd in idxNuevos) nuevosD[idxNuevos[kd]] = filaD;
         else { idxNuevos[kd] = nuevosD.length; nuevosD.push(filaD); }
@@ -913,7 +918,8 @@ function guardarVariosMonitores_(codigo, lista) {
   if (nuevosD.length) shD.getRange(shD.getLastRow() + 1, 1, nuevosD.length, 6).setValues(nuevosD);
   // No devolver OK ni publicar una caché hasta persistir los datos y _Dias.
   SpreadsheetApp.flush();
-  comprobarPersistencia_(esperados, out);
+  try { comprobarPersistencia_(esperados, out); }
+  catch (e) { Object.keys(esperados).forEach(function(k){esperados[k].indices.forEach(function(i){out[i]={ok:false,error:'CONFIRMACION NO VERIFICADA: se escribieron los datos, pero falló su lectura posterior. Revisa la hoja antes de reenviar.'};});}); }
   if (logs.length) try { var shR = hoja_('_Registro', H_REGISTRO); shR.getRange(shR.getLastRow() + 1, 1, logs.length, 4).setValues(logs); } catch (e) { }
   return out;
   } finally {
