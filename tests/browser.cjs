@@ -45,6 +45,8 @@ async function comprobar(browser,base,mobile){
    await page.locator('#codigo').fill('TEST');await page.locator('#entrar').click();
  }
  await page.locator('.mon[data-k="M1"]').waitFor({state:'visible'});
+ assert.equal(await page.locator('.tareas46').count(),1);
+ assert.equal(await page.locator('#prioridad46').isDisabled(),true);
  const banner=page.locator('#instNo');if(await banner.isVisible())await banner.click();
  assert.equal(await page.locator('.rapido').count(),1);
  assert.equal(await page.locator('.gestion-mes').getAttribute('open'),null);
@@ -95,6 +97,10 @@ async function comprobar(browser,base,mobile){
  await page.locator('#siguiente43').waitFor();
  await page.locator('#tabRes').click();
  await page.locator('.inf-cab').waitFor();
+ await page.locator('#monitor46').selectOption({index:1});
+ assert.match(await page.locator('#detalle46').textContent(),/Diciembre/);
+ await page.locator('[data-p="Diciembre"]').click();
+ assert.equal(await page.locator('.cierre46').count(),1);
  await page.locator('#tabAse').click();await page.locator('.sk-view').waitFor({state:'visible'});assert.match(await page.locator('.sk-view').textContent(),/Preparación de asesoría/);await page.locator('#aseCopiar').waitFor();
  await page.locator('[data-ir=".ase-preview-title"]').click();
  await page.locator('#aseBuscar').fill('Persona ficticia A');await page.waitForTimeout(250);
@@ -108,7 +114,7 @@ async function comprobar(browser,base,mobile){
  assert.equal(await page.locator('html').getAttribute('data-tema'),'oscuro');
  await page.locator('[data-tema="claro"]').click();
  assert.equal(await page.locator('html').getAttribute('data-tema'),'claro');
- assert.match(await page.locator('#menu .meta').textContent(),/v45/);
+ assert.match(await page.locator('#menu .meta').textContent(),/v46/);
  // Nueva sesión de responsable, con mes cerrado y sin acceso a administración.
  await page.evaluate(()=>localStorage.clear());
  await page.addInitScript(()=>{window.__cerrado=true;});

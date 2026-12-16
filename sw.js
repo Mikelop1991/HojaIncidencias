@@ -1,6 +1,6 @@
-// v45 · instalación segura, caché de recursos versionados y actualización offline.
-const CACHE='incidencias-v45';
-const ESENCIALES=['./index.html','./escuela-v43.css','./js/escuela-v43.js','./js/revision-v42.js','./config.js','./manifest.webmanifest','./js/core-v38.js','./js/infra-v40.js'];
+// v46 · instalación segura, caché de recursos versionados y actualización offline.
+const CACHE='incidencias-v46';
+const ESENCIALES=['./index.html','./productividad-v46.css','./js/productividad-v46.js','./escuela-v43.css','./js/escuela-v43.js','./js/revision-v42.js','./config.js','./manifest.webmanifest','./js/core-v38.js','./js/infra-v40.js'];
 const OPCIONALES=['./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png','./fotos/equipo.jpg','./fotos/equipo-movil.jpg','./logos/fo-blanco.png','./logos/fo-color.png','./logos/escudo-color.png','./logos/escudo-blanco.png','./lib/html2canvas.min.js','./lib/jspdf.umd.min.js'];
 self.addEventListener('install',e=>{
  e.waitUntil(caches.open(CACHE).then(async c=>{

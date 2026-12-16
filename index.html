@@ -730,6 +730,7 @@ body.modo-pdf #main .tarjeta,body.modo-pdf .inf-cab,body.modo-pdf .kpi{box-shado
 }
 </style>
 <link rel="stylesheet" href="escuela-v43.css" media="screen">
+<link rel="stylesheet" href="productividad-v46.css">
 </head>
 <body>
 
@@ -794,7 +795,7 @@ body.modo-pdf #main .tarjeta,body.modo-pdf .inf-cab,body.modo-pdf .kpi{box-shado
   </div>
   <div class="menu-label">DATOS Y SINCRONIZACIÓN</div><button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div><p class="ayuda" id="versionServidor"></p><button class="btn sec oculto" id="diagConfirmaciones">Diagnosticar confirmaciones del grupo</button><div id="resultadoConfirmaciones" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v45</p>
+  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v46</p>
 </div></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -806,6 +807,7 @@ body.modo-pdf #main .tarjeta,body.modo-pdf .inf-cab,body.modo-pdf .kpi{box-shado
 </div>
 
 <script src="js/escuela-v43.js"></script>
+<script src="js/productividad-v46.js"></script>
 <script src="js/revision-v42.js"></script>
 <script src="js/core-v38.js"></script>
 <script src="js/infra-v40.js"></script>
@@ -1147,6 +1149,7 @@ function pintarListaVista() {
   const abierto=main.querySelector('.gestion-mes[open]')?.dataset.mes===d.mes;
   const aviso = avisoCierre(d) + avisoPendientes(d);
   const siguiente=!bloq(d)&&lista.find(m=>['pendiente','error','enhoja'].includes(m.estado));
+  const tareas46=Productividad46.cierre({grupos:{[d.grupo]:d.monitores}});
   const iconos={todos:'equipo',pendientes:'reloj',hechos:'hecho',incidencias:'aviso'};
   main.innerHTML = `
     ${grupos}
@@ -1164,6 +1167,7 @@ function pintarListaVista() {
         <div class="avance"><strong>${pct}<small>%</small></strong><progress value="${hechos}" max="${total||1}" aria-label="Monitores confirmados"></progress><span>${hechos} de ${total} confirmados</span></div>
       </div>
       ${enCurso||errores?`<div class="transito">${[enCurso&&enCurso+' en envío',errores&&errores+' con error'].filter(Boolean).join(' · ')}</div>`:''}
+      <div class="tareas46 noprint"><span><b>${tareas46.enhoja}</b> en hoja</span><span><b>${tareas46.pendiente}</b> sin iniciar</span><span><b>${tareas46.error}</b> errores</span><button id="prioridad46" type="button" ${bloq(d)||!(tareas46.enhoja+tareas46.error)?'disabled':''}>Revisar incidencias primero</button></div>
       <div class="segmentos">${filtros.map(([k,t])=>`<button data-rf="${k}" aria-pressed="${modo===k}">${EscuelaUI.icono(iconos[k])}<b>${porEstado[k].length}</b><span>${t}</span></button>`).join('')}</div>
     </section>
     <div class="buscador-mes"><h2>Monitores <small aria-live="polite">${lista.length} de ${total}</small></h2>
@@ -1188,6 +1192,7 @@ function pintarListaVista() {
     </div>
     ${rapidos.length && !S._ayudaRapido ? '<p class="meta">Pulsa ✓ o desliza a la derecha para confirmar sin incidencias.</p>' : ''}`;
   if($('#siguiente43'))$('#siguiente43').onclick=()=>abrirFicha(siguiente);
+  $('#prioridad46').onclick=()=>{const m=d.monitores.find(x=>x.estado==='error')||d.monitores.find(x=>x.estado==='enhoja');if(m&&!bloq(d))abrirFicha(m);};
   main.querySelectorAll('.grupo').forEach(b => b.onclick = () => { S.grupo = b.dataset.g; store.set('inc_grupo', S.grupo); S.filtro=''; pintar(); });
   main.querySelectorAll('.mon').forEach(b => {
     b.onclick = e => { if (e.target.closest('.rapido') || b.dataset.swiped) return; abrirFicha(d.monitores.find(m => m.key === b.dataset.k)); };
@@ -1286,6 +1291,11 @@ function ligarDeslizar(main, d) {
 
 /* ---------- recordatorios dentro de la app */
 function pendientesDe(d) { const r=estadoRevision(Object.values(d.grupos||{}).flat());return r.total-r.guardado; }
+function cierre46(mes){
+ const d=S.datos[mes],c=Productividad46.cierre(d,S.user.contactos||[]);if(!c)return '';
+ const fmtFecha=d._fresco?new Date(d._fresco).toLocaleString('es-ES'):'sin fecha';
+ return `<section class="tarjeta cierre46"><div class="cab46"><div><div class="panel-eyebrow">CONTROL DE CIERRE · ${esc(mes)}</div><h3>${c.total&&c.faltan===0?'Todos los registros confirmados':'Revisión mensual'}</h3></div><b>${c.hechos}/${c.total}</b></div><p class="ayuda">Última lectura: ${esc(fmtFecha)}. ${c.fresco?'Lectura reciente.':'Actualiza antes de tomar decisiones.'} No incluye envíos offline de otros dispositivos ni sustituye la revisión de asesoría.</p><div class="tareas46"><span><b>${c.enhoja}</b> en hoja</span><span><b>${c.pendiente}</b> pendientes</span><span><b>${c.enviando}</b> enviando</span><span><b>${c.error}</b> errores</span></div>${c.responsables.length?`<div class="tscroll"><table class="tabla"><thead><tr><th>Responsable</th><th>Zonas</th><th>Confirmados</th><th>Faltan</th></tr></thead><tbody>${c.responsables.map(r=>`<tr><td>${esc(r.nombre)}</td><td>${r.zonas}</td><td>${r.total-r.faltan}/${r.total}</td><td>${r.faltan}</td></tr>`).join('')}</tbody></table></div><p class="ayuda">Si dos responsables comparten zona, sus filas se solapan; no se deben sumar.</p>`:''}</section>`;
+}
 function panelRevision(mes){
  const d=S.datos[mes];if(!d)return '<div class="tarjeta noprint"><h3>Control previo al cierre</h3><p class="ayuda">No hay información del mes cargada. Actualiza los datos antes de cerrar.</p></div>';
  const r=estadoRevision(Object.values(d.grupos||{}).flat()), zonas=Object.entries(d.grupos||{}).map(([g,l])=>({g,...estadoRevision(l)})), pct=r.total?Math.min(r.guardado===r.total?100:99,Math.round(r.guardado/r.total*100)):0, edad=Date.now()-(d._fresco||0), rech=rechazadosLocales().filter(x=>x.operacion.params.mes===mes).length;
@@ -1301,7 +1311,7 @@ function ligarRevision(mes){
    window.scrollTo(0,0);
  });
  const b=$('#revisionActualizar');if(!b)return;
- b.onclick=async()=>{b.disabled=true;try{const d=fusionar(await pedirMes(mes,null,true));S.datos[mes]=d;guardarCache();if(S.tab==='resumen')pintarResumen();else if(S.tab==='asesoria')pintarAsesoria();toast('Datos del mes comprobados')}catch(e){toast(e.message,true)}finally{b.disabled=false}};
+ b.onclick=async()=>{b.disabled=true;const marca=marcaLectura();try{const respuesta=await pedirMes(mes,null,true);if(!lecturaVigente(marca))return;const d=fusionar(respuesta);S.datos[mes]=d;guardarCache();if(S.tab==='resumen')pintarResumen();else if(S.tab==='asesoria')pintarAsesoria();toast('Datos del mes comprobados')}catch(e){toast(e.message,true)}finally{b.disabled=false}};
 }
 /** Selector de la fecha de bloqueo de un mes (solo admin). */
 function selectorCierre(mes) {
@@ -1675,7 +1685,7 @@ S.periodo = 'Temporada'; S.metricaZona = 'aus';
 async function refrescarResumen(forzar) {
   if (S.resumen && !forzar && Date.now() - S.resumen._fresco < 60000) return;
   try {
-    const marca=marcaLectura(),r = await api('resumen'); if(!lecturaVigente(marca))return; r._fresco = Date.now(); S.resumen = r;
+    const marca=marcaLectura(),r = await api('resumen',forzar?{fresco:true}:{}); if(!lecturaVigente(marca))return; r._fresco = Date.now(); S.resumen = r;
     if (S.tab === 'resumen') pintarResumen();
   } catch (e) {
     if (S.tab === 'resumen' && !S.resumen) $('#main').innerHTML = `<div class="vacio">${esc(/Acci[oó]n desconocida/.test(e.message) ? 'Actualiza el código de Apps Script para ver el resumen.' : e.message)}</div>`;
@@ -1722,6 +1732,7 @@ function pintarResumen() {
     </div>
     <div class="inf-pie solo-print">Fundación Osasuna · Escuela de Fútbol 2026-27 · Informe de incidencias · ${esc(nomPer)}</div>
     ${panelRevision(S.periodo==='Temporada'?S.user.mesActual:S.periodo)}
+    ${S.periodo==='Temporada'?'':cierre46(S.periodo)}
     <section class="tarjeta noprint evolucion43">
       <div><h3>${EscuelaUI.icono('grafico')} Evolución mensual</h3><select aria-label="Indicador mensual"></select></div>
       <div class="serie"></div><p class="ayuda">Pulsa un mes para ver su informe. Los kilómetros y peajes incluyen a los responsables.</p>
@@ -1750,6 +1761,7 @@ function pintarResumen() {
       ${kpi(nf(A.t.peajes + peajesResp,2)+' €','Peajes', '', 'var(--texto-azul)')}
     </div>
     <div class="rejilla">
+      <div class="tarjeta ancha noprint individual46"><div class="cab46"><div><div class="panel-eyebrow">DETALLE INDIVIDUAL</div><h3>Histórico por monitor</h3></div><select id="monitor46" aria-label="Seleccionar monitor"><option value="">Seleccionar monitor y zona</option>${Productividad46.individual(R,sel).map((m,i)=>`<option value="${i}" ${String(S.monitor46??'')===String(i)?'selected':''}>${esc(m.n)} · ${esc(titulo(m.g))}</option>`).join('')}</select></div><div id="detalle46"></div></div>
       <div class="tarjeta ancha"><h3>Comparativa mensual</h3><p class="ayuda">Kilómetros y peajes de monitores y responsables según el informe de la hoja; sustituciones y ausencias de monitores.</p><div class="tscroll"><table class="tabla"><thead><tr><th>Mes</th><th>Km</th><th>Peajes €</th><th>Ausencias</th><th>Sustit.</th></tr></thead><tbody>${tendencia.map((x,i)=>`<tr><td>${esc(x.m)}</td><td>${nf(x.km,1)}${i&&tendencia[i-1].km?` <small>(${nf((x.km/tendencia[i-1].km-1)*100,1)} %)</small>`:""}</td><td>${nf(x.peajes,2)}</td><td>${nf(x.aus,2)}</td><td>${nf(x.sust,2)}</td></tr>`).join("")}</tbody></table></div></div>
       <div class="tarjeta graf ancha">
         <h3><span><em class="num">1</em>Incidencias mes a mes</span> <small>toda la temporada</small></h3>
@@ -1782,7 +1794,7 @@ function pintarResumen() {
       </div>` : ''}
     </div>
     <p class="meta noprint">Datos de la hoja a las ${new Date(R.generado).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</p>`;
-  main.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { S.periodo = b.dataset.p; pintarResumen();
+  main.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { S.periodo = b.dataset.p; S.monitor46=''; pintarResumen();
     const activo=main.querySelector('[data-p].on');
     activo?.focus({preventScroll:true});activo?.scrollIntoView({block:'start',inline:'nearest'}); });
   const rc = main.querySelector('.recs'); if (rc) rc.ontoggle = () => { S._recsAbierto = rc.open; };
@@ -1798,6 +1810,9 @@ function pintarResumen() {
   main.querySelectorAll('[data-met]').forEach(b => b.onclick = () => { S.metricaZona = b.dataset.met; pintarResumen(); });
   EscuelaUI.dibujarTendencia(main.querySelector('.evolucion43'),tendencia,S);
   ligarRevision(S.periodo==='Temporada'?S.user.mesActual:S.periodo);
+  const im=Productividad46.individual(R,sel),select46=$('#monitor46');
+  const pintarIndividual=()=>{const m=select46.value===''?null:im[Number(select46.value)];$('#detalle46').innerHTML=m?`<div class="tscroll"><table class="tabla"><thead><tr><th>Mes</th><th>Viajes</th><th>Aus.</th><th>Sust.</th><th>Liga</th><th>Km</th><th>Peajes €</th></tr></thead><tbody>${m.meses.map(x=>`<tr><td>${esc(x.mes)}</td>${x.v.map(v=>`<td>${nf(v,2)}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><td>Total</td>${m.tot.map(v=>`<td>${nf(v,2)}</td>`).join('')}</tr></tfoot></table></div><p class="ayuda">Datos de la hoja; identidad por nombre y zona.</p>`:'<p class="ayuda">Selecciona un monitor para consultar los datos del periodo.</p>';};
+  select46.onchange=()=>{S.monitor46=select46.value;pintarIndividual();};pintarIndividual();
   $('#btnPdf').onclick = () => exportarPDF(nomPer);
 }
 
@@ -1832,8 +1847,8 @@ async function exportarPDF(nomPer) {
     let ini = 0, pag = 0;
     while (ini < canvas.height - 4) {
       let fin = ini + altoPx;
-      const c = cortes.map(x => x * escala).filter(x => x > ini + 40 && x <= fin);
-      if (fin < canvas.height && c.length) fin = Math.max(...c) + 8; else fin = Math.min(fin, canvas.height);
+      const c = cortes.map(x => x * escala).filter(x => x > ini + altoPx * .35 && x <= fin - 8);
+      if (fin < canvas.height && c.length) fin = Math.min(Math.max(...c) + 8,canvas.height); else fin = Math.min(fin, canvas.height);
       const trozo = document.createElement('canvas'); trozo.width = canvas.width; trozo.height = Math.ceil(fin - ini);
       const g = trozo.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, trozo.width, trozo.height);
       g.drawImage(canvas, 0, ini, canvas.width, trozo.height, 0, 0, canvas.width, trozo.height);
@@ -1992,6 +2007,11 @@ function estadoPersona(d, cod, avisosCod) {
   if (e.total && e.ok >= e.total) return 'ok';
   return e.total ? 'pend' : '';
 }
+function comparativa46(d){
+ const c=Productividad46.comparativa(d);if(!c)return '';
+ const conceptos=['397 · Plus transporte','285 · Sábados','265 · Ausencias','219 · Complemento','214 · Kilometraje','606 · Peajes'];
+ return `<details class="tarjeta noprint comparativa46"><summary>Comparativa con ${esc(c.mes)} · ${c.cambios.length} personas con diferencias</summary><p class="ayuda">Variación por concepto para códigos presentes en la lista actual, incluidos extras con código. Las personas que solo estaban en el mes anterior se cuentan aparte. No se suman euros y kilómetros.</p><div class="delta46">${c.delta.map((v,i)=>`<div><small>${conceptos[i]}</small><b>${v>0?'+':''}${nf(v,2)}${i===4?' km':' €'}</b></div>`).join('')}</div><p class="ayuda">${c.nuevos.length} nuevas personas con importes · ${c.ausentes.length} códigos con importes anteriores que ya no están.</p><div class="tscroll"><table class="tabla"><thead><tr><th>Persona</th>${conceptos.map((x,i)=>'<th>'+x.slice(0,3)+(i===4?' km':' €')+'</th>').join('')}</tr></thead><tbody>${c.cambios.map(x=>`<tr><td>${esc(x.nombre)}</td>${x.dif.map(v=>`<td>${Math.abs(v)<.005?'–':(v>0?'+':'')+nf(v,2)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+}
 function pintarAsesoria() {
   const main = $('#main'), mes = aseMesPorDefecto(), d = S.aseDatos[mes];
   const chips = `<div class="periodos">${S.user.meses.map(m => `<button class="per ${m===mes?'on':''}" data-am="${m}">${m}</button>`).join('')}</div>`;
@@ -2017,7 +2037,8 @@ function pintarAsesoria() {
         <button data-ir=".ase-export">${EscuelaUI.icono('descargar')} Exportación</button>
       </div>
     </section>
-    <details class="tarjeta noprint ase-control"><summary>Control de confirmaciones por zona</summary>${panelRevision(mes)}</details>
+    <details class="tarjeta noprint ase-control"><summary>Control de confirmaciones por zona</summary>${panelRevision(mes)}${cierre46(mes)}</details>
+    ${comparativa46(d)}
     <div class="tarjeta ase-cab">
       <h3>Hoja de la asesoría · ${esc(mes)}
         <span class="sub">Lista de la asesoría: ${esc(d.ordenMes || '—')} · ${d.filas.length} personas · <button id="aseLista">Actualizar lista</button> · <button id="aseRecalc">↻ Recalcular</button></span></h3>
