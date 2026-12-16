@@ -26,7 +26,7 @@
  * ================================================================ */
 var URL_HOJA_REGISTRO = '';   // basta pegarla UNA vez: queda guardada aunque luego actualices el código
 
-var VERSION_SERVIDOR = '2026-12-16';
+var VERSION_SERVIDOR = '2026-12-16.2';
 
 var MESES = ['Octubre', 'Noviembre', 'Diciembre', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio'];
 var MES_NUM = { Octubre: 10, Noviembre: 11, Diciembre: 12, Enero: 1, Febrero: 2, Marzo: 3, Abril: 4, Mayo: 5, Junio: 6 };
@@ -482,17 +482,32 @@ function monitoresDelGrupo_(mes, grupo, hm, fijos) {
   }).filter(Boolean);
 }
 
+// El separador final fuerza una representación textual (también es compatible con los lectores anteriores).
+function codificarDias_(dias) { return dias.length ? dias.join(',') + ',' : 'SIN VIAJES'; }
+function leerDias_(valor) {
+  if (valor === '' || valor == null || valor === 'SIN VIAJES') return [];
+  if (typeof valor !== 'string' && typeof valor !== 'number') return null;
+  var texto = String(valor).trim();
+  if (!/^\d{1,2}(,\d{1,2})*,?$/.test(texto)) return null;
+  var dias = texto.split(',').filter(Boolean).map(Number);
+  if (dias.some(function(d){return d < 1 || d > 31;}) || uniq_(dias).length !== dias.length) return null;
+  return dias.sort(function(a,b){return a-b;});
+}
+function claveDias_(key) { return String(key == null ? '' : key).split('|').map(norm_).join('|'); }
+function idDias_(mes,grupo,key) { return JSON.stringify([norm_(mes),norm_(grupo),claveDias_(key)]); }
+
 function diasGuardados_(mes, grupo) {
   var out = {}, g = grupo == null ? null : norm_(grupo);
   filas_(hoja_('_Dias', H_DIAS)).forEach(function (r) {
-    if (r[0] !== mes) return;
+    if (norm_(r[0]) !== norm_(mes)) return;
     var rg = norm_(r[1]);
     if (g !== null && rg !== g) return;
     var reg = {
-      dias: String(r[3]).split(',').map(function (x) { return parseInt(x, 10); }).filter(function (x) { return !isNaN(x); }),
+      dias: leerDias_(r[3]),
       actualizado: r[4] instanceof Date ? r[4].toISOString() : String(r[4] || ''), por: String(r[5] || '')
     };
-    if (g === null) { (out[rg] = out[rg] || {})[r[2]] = reg; } else out[r[2]] = reg;
+    var key = claveDias_(r[2]);
+    if (g === null) { (out[rg] = out[rg] || {})[key] = reg; } else out[key] = reg;
   });
   return out;
 }
@@ -538,7 +553,8 @@ function datosMesTodos_(mes, aj, snapshot) {
   grupos.forEach(function (g) {
     var dias = todosDias[norm_(g)] || {};
     porGrupo[g] = monitoresDelGrupo_(mes, g, hm, fijos).map(function (m) {
-      var r = m._r, d = dias[m.key];
+      var r = m._r, d = dias[claveDias_(m.key)];
+      if (d && !Array.isArray(d.dias)) d = null;
       delete m._r;
       m.datos = { conteo: [null, null, null, null, null], partidos: null, ausencias: null, sust: null, km: null, peajes: null, obs: '' };
       if (r) {
@@ -783,6 +799,37 @@ function calcularAsesoria_(mes, sinAnterior) {
     totales: tot.map(redondea_), personas: Object.keys(personas).length, complementos: complementos, estados: estados };
 }
 
+// ================================================================ VERIFICACIÓN REAL DE GUARDADO
+function datosVerificables_(r,c) {
+  return c.dias.concat([c.partidos,c.ausencias,c.sust,c.km,c.peajes]).map(function(col){
+    var v = r[col]; if (v === '' || v == null) return 0;
+    var n = num_(v); return n == null ? String(v).trim() : n;
+  }).concat([String(r[c.obs] || '').trim()]);
+}
+function comprobarPersistencia_(esperados,out) {
+  var meses = {};
+  Object.keys(esperados).forEach(function(k){var e=esperados[k]; (meses[e.mes] = meses[e.mes] || []).push(e);});
+  Object.keys(meses).forEach(function(mes){
+    var hm = datosHojaMes_(mes), confirmaciones = diasGuardados_(mes,null), filas = {};
+    if(hm.c) hm.filas.forEach(function(x){
+      var c=hm.c,r=x.r,k=idDias_(mes,r[c.grupo],claveMonitor_(r[c.nombre],r[c.ap1],r[c.ap2]));
+      if(!(k in filas)) filas[k]=datosVerificables_(r,c);
+    });
+    meses[mes].forEach(function(e){
+      var k=idDias_(mes,e.grupo,e.key), d=(confirmaciones[norm_(e.grupo)] || {})[claveDias_(e.key)];
+      var motivo = !d ? 'No aparece el registro en _Dias' :
+        !Array.isArray(d.dias) ? 'Formato de días inválido en _Dias' :
+        JSON.stringify(d.dias)!==JSON.stringify(e.dias) ? 'Los días leídos no coinciden con los enviados' :
+        !filas[k] ? 'No se encuentra la fila mensual' :
+        JSON.stringify(filas[k])!==JSON.stringify(e.datos) ? 'Los importes o viajes leídos no coinciden con los enviados' : '';
+      e.indices.forEach(function(i){
+        if(motivo) out[i]={ok:false,error:'CONFIRMACION NO VERIFICADA: '+motivo+'. Revisa la hoja antes de volver a guardar.'};
+        else if(out[i] && out[i].ok) out[i].data.confirmado=true;
+      });
+    });
+  });
+}
+
 // ================================================================ GUARDADO EN BLOQUE
 /** Guarda muchos monitores de una vez: lee cada hoja una sola vez y escribe solo las filas que cambian. */
 function guardarVariosMonitores_(codigo, lista) {
@@ -790,7 +837,8 @@ function guardarVariosMonitores_(codigo, lista) {
   var porMes = {};
   lista.forEach(function (p, i) { (porMes[p.mes] = porMes[p.mes] || []).push(i); });
   var shD = hoja_('_Dias', H_DIAS), fd = filas_(shD), idxD = {}, idxNuevos = {}, nuevosD = [], cambiosD = [], logs = [];
-  fd.forEach(function (r, i) { idxD[r[0] + '|' + norm_(r[1]) + '|' + r[2]] = i; });
+  fd.forEach(function (r, i) { idxD[idDias_(r[0],r[1],r[2])] = i; });
+  var esperados = {};
 
   try {
   Object.keys(porMes).forEach(function (mes) {
@@ -820,7 +868,8 @@ function guardarVariosMonitores_(codigo, lista) {
         put(c.partidos, num_(p.partidos)); put(c.ausencias, num_(p.ausencias)); put(c.sust, num_(p.sust));
         put(c.km, num_(p.km)); put(c.peajes, num_(p.peajes)); put(c.obs, String(p.obs || '').trim());
         cambiadas[fi] = true;
-        var kd = mes + '|' + norm_(p.grupo) + '|' + p.key, filaD = [mes, p.grupo, p.key, dias.join(','), ahora, u.persona];
+        var kd = idDias_(mes,p.grupo,p.key), filaD = [mes, p.grupo, p.key, codificarDias_(dias), ahora, u.persona];
+        esperados[kd] = {mes:mes,grupo:p.grupo,key:p.key,dias:dias,datos:datosVerificables_(r,c),indices:(esperados[kd] || {indices:[]}).indices.concat(i)};
         if (kd in idxD) cambiosD.push({ fila: idxD[kd] + 2, v: filaD.slice(3) });
         else if (kd in idxNuevos) nuevosD[idxNuevos[kd]] = filaD;
         else { idxNuevos[kd] = nuevosD.length; nuevosD.push(filaD); }
@@ -841,10 +890,12 @@ function guardarVariosMonitores_(codigo, lista) {
       a = b + 1;
     }
   });
+  // No depender del formato regional de la columna D de _Dias.
   cambiosD.forEach(function (x) { shD.getRange(x.fila, 4, 1, 3).setValues([x.v]); });
   if (nuevosD.length) shD.getRange(shD.getLastRow() + 1, 1, nuevosD.length, 6).setValues(nuevosD);
   // No devolver OK ni publicar una caché hasta persistir los datos y _Dias.
   SpreadsheetApp.flush();
+  comprobarPersistencia_(esperados, out);
   if (logs.length) try { var shR = hoja_('_Registro', H_REGISTRO); shR.getRange(shR.getLastRow() + 1, 1, logs.length, 4).setValues(logs); } catch (e) { }
   return out;
   } finally {
@@ -885,7 +936,7 @@ function mantenerDespierto() {
   MESES.forEach(function (m) {
     if (MES_NUM[m] !== hoy && MES_NUM[m] !== (hoy === 1 ? 12 : hoy - 1)) return;
     if (!ss_().getSheetByName(m)) return;
-    try { conBloqueo_(function () { CacheService.getScriptCache().put('mes_v44_' + m, JSON.stringify(datosMesTodos_(m, aj)), 420); }); } catch (e) { }
+    try { conBloqueo_(function () { CacheService.getScriptCache().put('mes_v45_' + m, JSON.stringify(datosMesTodos_(m, aj)), 420); }); } catch (e) { }
   });
   ['_Accesos', '_Monitores', '_Festivos', '_Ajustes', '_Codigos', '_Maestro'].forEach(function (n) { try { filasCache_(n); } catch (e) { } });
 }
@@ -907,7 +958,7 @@ function conBloqueo_(fn) {
   try { return fn(); } finally { _bloqueado = false; lock.releaseLock(); }
 }
 function invalidarMes_(mes) {
-  try { CacheService.getScriptCache().removeAll(['resumen', 'mes_' + mes, 'mes_v44_' + mes]); } catch (e) { }
+  try { CacheService.getScriptCache().removeAll(['resumen', 'mes_' + mes, 'mes_v44_' + mes, 'mes_v45_' + mes]); } catch (e) { }
 }
 
 // ---------------------------------------------------------------- acciones de la API
@@ -937,7 +988,7 @@ var ACCIONES = {
     // La lectura y la publicación de caché comparten el bloqueo de los guardados.
     var todo = conBloqueo_(function () {
       if (p.fresco) invalidarMes_(p.mes);
-      return cacheado_('mes_v44_' + p.mes, function () { return datosMesTodos_(p.mes, aj); }, 300);
+      return cacheado_('mes_v45_' + p.mes, function () { return datosMesTodos_(p.mes, aj); }, 300);
     });
     var porGrupo = {};
     grupos.forEach(function (g) {
@@ -1153,44 +1204,11 @@ var ACCIONES = {
   },
 
   guardarMonitor: function (p) {
-    var u = usuario_(p.codigo), aj = ajustes_();
-    comprobarMes_(p.mes, aj, true, u.admin);
-    comprobarGrupo_(u, p.grupo);
-    var m = monitoresDelGrupo_(p.mes, p.grupo).filter(function (x) { return x.key === p.key; })[0];
-    if (!m) throw new Error('Ese monitor no está en tu grupo este mes.');
-    return conBloqueo_(function () {
-      var y = anioDeMes_(p.mes, aj), mn = MES_NUM[p.mes];
-      var diasMes = new Date(y, mn, 0).getDate();
-      var dias = uniq_((p.dias || []).map(Number).filter(function (d) { return d >= 1 && d <= diasMes; })).sort(function (a, b) { return a - b; });
-      var conteo = [0, 0, 0, 0, 0];
-      dias.forEach(function (d) { var wd = new Date(y, mn - 1, d).getDay(); if (wd >= 1 && wd <= 5) conteo[wd - 1]++; });
-
-      var sh = hojaMes_(p.mes, true), c = columnasMes_(sh);
-      var fila = filaMonitor_(sh, c, p.grupo, m, true);
-      // solo se escriben las columnas de datos (E..O); el resto de la plantilla no se toca
-      var cd = colsDatos_(c), ancho = cd.hasta - cd.desde + 1;
-      var rango = sh.getRange(fila, cd.desde + 1, 1, ancho), v = rango.getValues()[0];
-      function put(col, x) { v[col - cd.desde] = (x === null || x === undefined || x === '') ? '' : x; }
-      c.dias.forEach(function (col, i) { put(col, conteo[i] > 0 ? conteo[i] : ''); });
-      put(c.partidos, num_(p.partidos)); put(c.ausencias, num_(p.ausencias)); put(c.sust, num_(p.sust));
-      put(c.km, num_(p.km)); put(c.peajes, num_(p.peajes)); put(c.obs, String(p.obs || '').trim());
-      rango.setValues([v]);
-
-      // guardar el detalle de días
-      var shD = hoja_('_Dias', H_DIAS), fd = filas_(shD), ahora = new Date(), hecho = false;
-      // La lectura conserva la última fila si existen duplicados históricos.
-      for (var i = fd.length - 1; i >= 0; i--) {
-        if (fd[i][0] === p.mes && norm_(fd[i][1]) === norm_(p.grupo) && fd[i][2] === p.key) {
-          shD.getRange(i + 2, 4, 1, 3).setValues([[dias.join(','), ahora, u.persona]]); hecho = true; break;
-        }
-      }
-      if (!hecho) shD.appendRow([p.mes, p.grupo, p.key, dias.join(','), ahora, u.persona]);
-      try { SpreadsheetApp.flush(); } finally { invalidarMes_(p.mes); }
-      var resumen = [];
-      if (num_(p.ausencias)) resumen.push(num_(p.ausencias) + ' aus.'); if (num_(p.sust)) resumen.push(num_(p.sust) + ' sust.');
-      if (num_(p.partidos)) resumen.push(num_(p.partidos) + ' liga'); if (num_(p.km)) resumen.push(num_(p.km) + ' km'); if (num_(p.peajes)) resumen.push(num_(p.peajes) + ' € peajes');
-      log_(u.persona, 'Guardar monitor', p.mes + ' · ' + p.grupo + ' · ' + m.nombre + ' ' + m.ap1 + ' ' + m.ap2 + ' · ' + conteo.reduce(function (a, b) { return a + b; }, 0) + ' viajes' + (resumen.length ? ' · ' + resumen.join(', ') : ' · sin incidencias'));
-      return { ok: true, conteo: conteo, actualizado: ahora.toISOString() };
+    // Mismo camino de escritura y lectura para el modo individual y por lotes.
+    return conBloqueo_(function(){
+      var r = guardarVariosMonitores_(p.codigo,[p])[0];
+      if(!r || !r.ok) throw new Error(r && r.error || 'Confirmación no verificada.');
+      return r.data;
     });
   },
 
@@ -1255,7 +1273,7 @@ function doPost(e) {
 /** Abrir la URL del script en el navegador sirve la propia app. */
 function doGet(e) {
   if (e && e.parameter && e.parameter.ping) {
-    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, version: VERSION_SERVIDOR })).setMimeType(ContentService.MimeType.JSON);
   }
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Incidencias Escuela 26-27')
