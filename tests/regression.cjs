@@ -32,6 +32,16 @@ async function run(){
  let reloj=0;const met=C.crearMetricas(()=>reloj,2);await met.medir('mes',()=>{reloj+=10;return 1});met.registrar('mes',20);met.registrar('mes',30,false);
  test('métricas acotadas y percentil',()=>met.resumen()[0].n===2&&met.resumen()[0].p95===30&&met.resumen()[0].errores===1);
  const html=read('index.html'),sw=read('sw.js');
+ const P=require('../js/productividad-v46.js');
+ const close=P.cierre({_fresco:100,grupos:{A:[{estado:'guardado'},{estado:'enhoja'}],B:[{estado:'error'},{estado:'enviando'}]}},[{persona:'Ana',grupos:['A','B']},{persona:'Luis',grupos:['A']}],110);
+ test('cierre por zonas sin duplicar total general',()=>close.total===4&&close.hechos===1&&close.faltan===3&&close.responsables[0].faltan===3&&close.enhoja===1&&close.error===1);
+ test('cierre distingue datos recientes y ausentes',()=>close.fresco&&!P.cierre({_fresco:1,grupos:{}},[],70000).fresco&&P.cierre(null)===null);
+ const comp=P.comparativa({filas:[['1','Ana',0,10,-3,0,20,0],['2','Luis',0,0,0,0,0,2]],extras:[],anterior:{mes:'Noviembre',v:{'1':[0,8,-2,0,10,0],'3':[0,5,0,0,0,0]}}});
+ test('comparativa conserva unidades, signos y ausentes',()=>comp.delta.join(',')==='0,2,-1,0,10,2'&&comp.nuevos.length===1&&comp.ausentes.length===1&&P.comparativa({})===null);
+ const ind=P.individual({filas:{D:[['A','Ana',1,1.5,2,0,10,1],['B','Ana',1,0,0,0,0,0]],E:[['A','Ana',2,0,1,1,20,2]]}},['D','E']);
+ test('histórico individual conserva decimales y separa zonas',()=>ind.length===2&&ind[0].tot.join(',')==='3,1.5,3,1,30,3');
+ test('recursos v46 enlazados y disponibles offline',()=>['js/productividad-v46.js','productividad-v46.css'].every(p=>html.includes(p)&&sw.includes('./'+p)&&read(p).length>0));
+
  test('núcleo enlazado y cacheado',()=>html.includes('src="js/core-v38.js"')&&sw.includes('./js/core-v38.js'));
  test('sintaxis de scripts HTML',()=>{for(const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi))if(m[1].trim())new Function(m[1]);return true;});
  test('sintaxis service worker y Apps Script',()=>{new Function(sw);new Function(read('apps-script/Code.gs'));return true;});
