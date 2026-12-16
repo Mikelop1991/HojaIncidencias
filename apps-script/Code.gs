@@ -909,7 +909,7 @@ function guardarVariosMonitores_(codigo, lista) {
         var res = [], nm = r[c.nombre] + ' ' + (r[c.ap1] || '') + ' ' + (r[c.ap2] || '');
         if (num_(p.ausencias)) res.push(num_(p.ausencias) + ' aus.'); if (num_(p.sust)) res.push(num_(p.sust) + ' sust.');
         if (num_(p.partidos)) res.push(num_(p.partidos) + ' liga'); if (num_(p.km)) res.push(num_(p.km) + ' km'); if (num_(p.peajes)) res.push(num_(p.peajes) + ' € peajes');
-        logs.push([ahora, u.persona, 'Guardar monitor', mes + ' · ' + p.grupo + ' · ' + nm.trim() + ' · ' + conteo.reduce(function (a, b) { return a + b; }, 0) + ' viajes' + (res.length ? ' · ' + res.join(', ') : ' · sin incidencias')]);
+        logs.push({i:i,fila:[ahora, u.persona, 'Guardar monitor', mes + ' · ' + p.grupo + ' · ' + nm.trim() + ' · ' + conteo.reduce(function (a, b) { return a + b; }, 0) + ' viajes' + (res.length ? ' · ' + res.join(', ') : ' · sin incidencias')]});
         out[i] = { ok: true, data: { ok: true, conteo: conteo, actualizado: ahora.toISOString() } };
       } catch (e) { out[i] = { ok: false, error: e.message }; }
     });
@@ -930,7 +930,7 @@ function guardarVariosMonitores_(codigo, lista) {
   SpreadsheetApp.flush();
   try { comprobarPersistencia_(esperados, out); }
   catch (e) { Object.keys(esperados).forEach(function(k){esperados[k].indices.forEach(function(i){out[i]={ok:false,error:'CONFIRMACION NO VERIFICADA: se escribieron los datos, pero falló su lectura posterior. Revisa la hoja antes de reenviar.'};});}); }
-  if (logs.length) try { var shR = hoja_('_Registro', H_REGISTRO); shR.getRange(shR.getLastRow() + 1, 1, logs.length, 4).setValues(logs); } catch (e) { }
+  if (logs.length) try { var shR = hoja_('_Registro', H_REGISTRO); shR.getRange(shR.getLastRow() + 1, 1, logs.length, 4).setValues(logs.map(function(x){if(!out[x.i]||!out[x.i].ok){x.fila[2]='Confirmación no verificada';x.fila[3]+=' · '+(out[x.i]&&out[x.i].error||'Sin respuesta');}return x.fila;})); } catch (e) { }
   return out;
   } finally {
     Object.keys(porMes).forEach(invalidarMes_);
