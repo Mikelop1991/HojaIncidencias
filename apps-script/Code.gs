@@ -63,7 +63,25 @@ function ss_() {
   return _registro;
 }
 /** Hoja donde están _Accesos, _Monitores... (la propia Excel, salvo que el script viva en otra hoja). */
-function cfg_() { return SpreadsheetApp.getActiveSpreadsheet() || ss_(); }
+function cfg_() {
+  var id = PropertiesService.getScriptProperties().getProperty('ID_CONFIGURACION_PRIVADA');
+  if (id) return SpreadsheetApp.openById(id);
+  return SpreadsheetApp.getActiveSpreadsheet() || ss_();
+}
+// Ejecutar SOLO desde el editor de la hoja de configuración privada si el diagnóstico
+// detecta que la web utiliza la hoja compartida. Nunca se copian ni borran pestañas.
+function fijarConfiguracionPrivada() {
+  var activa = SpreadsheetApp.getActiveSpreadsheet();
+  if (!activa || activa.getId() === ss_().getId()) throw new Error('Abre el editor desde la hoja privada de configuración, no desde el registro compartido.');
+  ['_Accesos','_Monitores','_Ajustes','_Dias'].forEach(function(n){
+    if (!activa.getSheetByName(n)) throw new Error('Falta '+n+' en la configuración privada. No se ha cambiado nada.');
+  });
+  var props = PropertiesService.getScriptProperties(), anterior = props.getProperty('ID_CONFIGURACION_PRIVADA');
+  if (anterior && anterior !== activa.getId()) throw new Error('Ya hay otra configuración fijada. No se modifica automáticamente.');
+  props.setProperty('ID_CONFIGURACION_PRIVADA',activa.getId());
+  limpiarCache_(); MESES.forEach(invalidarMes_);
+  return 'Configuración privada fijada. No se han movido ni borrado datos.';
+}
 
 function norm_(s) {
   return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -498,7 +516,7 @@ function idDias_(mes,grupo,key) { return JSON.stringify([norm_(mes),norm_(grupo)
 
 function diasGuardados_(mes, grupo) {
   var out = {}, g = grupo == null ? null : norm_(grupo);
-  filas_(hoja_('_Dias', H_DIAS)).forEach(function (r) {
+  filas_(hoja_('_Dias')).forEach(function (r) {
     if (norm_(r[0]) !== norm_(mes)) return;
     var rg = norm_(r[1]);
     if (g !== null && rg !== g) return;
@@ -1001,6 +1019,35 @@ var ACCIONES = {
       grupo: p.grupo || null, monitores: p.grupo ? porGrupo[p.grupo] : undefined
     };
     return p.compacto===1 ? compactarMes_(respuesta) : respuesta;
+  },
+
+  /** Diagnóstico de solo lectura, limitado a administración y al mes/grupo solicitado. */
+  diagnosticoConfirmaciones: function(p) {
+    var u=usuario_(p.codigo), aj=ajustes_();
+    if(!u.admin) throw new Error('Solo para administración.');
+    comprobarMes_(p.mes,aj,false); comprobarGrupo_(u,p.grupo);
+    return conBloqueo_(function(){
+      var hm=datosHojaMes_(p.mes), c=hm.c, grupo=norm_(p.grupo), rows=filas_(hoja_('_Dias')), registros={}, duplicados=0;
+      rows.forEach(function(r){
+        if(norm_(r[0])!==norm_(p.mes)||norm_(r[1])!==grupo)return;
+        var k=claveDias_(r[2]); if(k in registros)duplicados++;
+        registros[k]=r;
+      });
+      var dm=datosMesTodos_(p.mes,aj,hm), g=Object.keys(dm.grupos).find(function(k){return norm_(k)===grupo;}), lista=g?dm.grupos[g]:[];
+      var problemas=lista.filter(function(m){return m.estado==='enhoja';}).map(function(m){
+        var r=registros[claveDias_(m.key)], dias=r?leerDias_(r[3]):null;
+        return {nombre:[m.nombre,m.ap1,m.ap2].filter(Boolean).join(' '),
+          motivo:!r?'No hay confirmación en _Dias':dias===null?'Formato de días no válido en _Dias':'Los viajes de la hoja no coinciden con la confirmación',
+          tipoDias:r?(r[3] instanceof Date?'fecha':typeof r[3]):'sin registro',
+          dias:dias,conteo:m.datos.conteo,fecha:r?(r[4] instanceof Date?r[4].toISOString():String(r[4]||'')):''};
+      });
+      var cfg=cfg_(), registro=ss_();
+      return {version:VERSION_SERVIDOR,mes:p.mes,grupo:p.grupo,
+        configuracionCompartida:cfg.getId()===registro.getId(),
+        configuracionFijada:!!PropertiesService.getScriptProperties().getProperty('ID_CONFIGURACION_PRIVADA'),
+        total:lista.length,confirmados:lista.filter(function(m){return m.estado==='guardado';}).length,
+        filasDias:Object.keys(registros).length,duplicados:duplicados,problemas:problemas};
+    });
   },
 
   /** Resumen de toda la temporada (solo administración). */
