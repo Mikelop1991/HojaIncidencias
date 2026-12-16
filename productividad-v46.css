@@ -1,0 +1,21 @@
+/* v46 · productividad y lectura de informes. Sin cambios en la lógica de guardado. */
+.tareas46{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.tareas46 span{display:inline-flex;align-items:baseline;gap:5px;border:1px solid var(--linea);border-radius:10px;padding:8px 11px;font-size:12px;color:var(--gris);background:var(--card)}
+.tareas46 b{font-size:18px;color:var(--tinta);font-variant-numeric:tabular-nums}
+.tareas46 button{border:1px solid var(--rojo);color:var(--rojo);background:var(--card);border-radius:10px;padding:9px 12px;font-weight:700;min-height:40px}
+.tareas46 button:disabled{opacity:.45}
+.cab46{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.cab46 h3{margin:4px 0}.cab46>b{font-size:clamp(22px,4vw,36px);font-variant-numeric:tabular-nums}
+.cab46 select{max-width:100%;min-height:42px}
+.cierre46{border-top:3px solid var(--rojo);margin:12px 0}
+.delta46{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0}
+.delta46 div{border:1px solid var(--linea);border-radius:12px;padding:10px;display:grid;gap:7px}
+.delta46 small{color:var(--gris);font-size:11px}.delta46 b{font-size:19px;font-variant-numeric:tabular-nums}
+.comparativa46 summary{font-weight:750;cursor:pointer;padding:4px 0}
+.individual46 select{width:min(100%,360px)}
+#detalle46{margin-top:12px}
+.tabla td:not(:first-child),.tabla th:not(:first-child){font-variant-numeric:tabular-nums}
+@media(min-width:1050px){.tareas46 button{margin-left:auto}.delta46{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:480px){.tareas46 span{padding:7px 8px;flex:1;justify-content:center}.tareas46 button{width:100%}.delta46{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{.cierre46{break-inside:avoid}.tabla thead{display:table-header-group}.tabla tr{break-inside:avoid}.inf-cab{border-bottom:3px solid #c8102e!important}.inf-tit h1{letter-spacing:-.6px}.tabla{font-size:10px}.tarjeta{border-radius:6px!important}.cierre46 .tareas46 span{border-color:#ddd}.cierre46 .tscroll{overflow:visible}}
+body.modo-pdf .cierre46{border-top:3px solid #c8102e!important}body.modo-pdf .cierre46 .tscroll{overflow:visible}
