@@ -26,7 +26,7 @@
  * ================================================================ */
 var URL_HOJA_REGISTRO = '';   // basta pegarla UNA vez: queda guardada aunque luego actualices el código
 
-var VERSION_SERVIDOR = '2026-12-09';
+var VERSION_SERVIDOR = '2026-12-16';
 
 var MESES = ['Octubre', 'Noviembre', 'Diciembre', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio'];
 var MES_NUM = { Octubre: 10, Noviembre: 11, Diciembre: 12, Enero: 1, Febrero: 2, Marzo: 3, Abril: 4, Mayo: 5, Junio: 6 };
@@ -789,9 +789,10 @@ function guardarVariosMonitores_(codigo, lista) {
   var u = usuario_(codigo), aj = ajustes_(), out = new Array(lista.length), ahora = new Date();
   var porMes = {};
   lista.forEach(function (p, i) { (porMes[p.mes] = porMes[p.mes] || []).push(i); });
-  var shD = hoja_('_Dias', H_DIAS), fd = filas_(shD), idxD = {}, nuevosD = [], cambiosD = [], logs = [];
+  var shD = hoja_('_Dias', H_DIAS), fd = filas_(shD), idxD = {}, idxNuevos = {}, nuevosD = [], cambiosD = [], logs = [];
   fd.forEach(function (r, i) { idxD[r[0] + '|' + norm_(r[1]) + '|' + r[2]] = i; });
 
+  try {
   Object.keys(porMes).forEach(function (mes) {
     var ids = porMes[mes];
     try { comprobarMes_(mes, aj, true, u.admin); }
@@ -821,7 +822,8 @@ function guardarVariosMonitores_(codigo, lista) {
         cambiadas[fi] = true;
         var kd = mes + '|' + norm_(p.grupo) + '|' + p.key, filaD = [mes, p.grupo, p.key, dias.join(','), ahora, u.persona];
         if (kd in idxD) cambiosD.push({ fila: idxD[kd] + 2, v: filaD.slice(3) });
-        else { idxD[kd] = -1; nuevosD.push(filaD); }
+        else if (kd in idxNuevos) nuevosD[idxNuevos[kd]] = filaD;
+        else { idxNuevos[kd] = nuevosD.length; nuevosD.push(filaD); }
         var res = [], nm = r[c.nombre] + ' ' + (r[c.ap1] || '') + ' ' + (r[c.ap2] || '');
         if (num_(p.ausencias)) res.push(num_(p.ausencias) + ' aus.'); if (num_(p.sust)) res.push(num_(p.sust) + ' sust.');
         if (num_(p.partidos)) res.push(num_(p.partidos) + ' liga'); if (num_(p.km)) res.push(num_(p.km) + ' km'); if (num_(p.peajes)) res.push(num_(p.peajes) + ' € peajes');
@@ -838,12 +840,16 @@ function guardarVariosMonitores_(codigo, lista) {
       sh.getRange(filas[a] + 2, cd.desde + 1, bloque.length, ancho).setValues(bloque);
       a = b + 1;
     }
-    invalidarMes_(mes);
   });
   cambiosD.forEach(function (x) { shD.getRange(x.fila, 4, 1, 3).setValues([x.v]); });
   if (nuevosD.length) shD.getRange(shD.getLastRow() + 1, 1, nuevosD.length, 6).setValues(nuevosD);
+  // No devolver OK ni publicar una caché hasta persistir los datos y _Dias.
+  SpreadsheetApp.flush();
   if (logs.length) try { var shR = hoja_('_Registro', H_REGISTRO); shR.getRange(shR.getLastRow() + 1, 1, logs.length, 4).setValues(logs); } catch (e) { }
   return out;
+  } finally {
+    Object.keys(porMes).forEach(invalidarMes_);
+  }
 }
 
 // ================================================================ DÍAS FIJOS DE VIAJE
@@ -879,7 +885,7 @@ function mantenerDespierto() {
   MESES.forEach(function (m) {
     if (MES_NUM[m] !== hoy && MES_NUM[m] !== (hoy === 1 ? 12 : hoy - 1)) return;
     if (!ss_().getSheetByName(m)) return;
-    try { CacheService.getScriptCache().put('mes_' + m, JSON.stringify(datosMesTodos_(m, aj)), 420); } catch (e) { }
+    try { conBloqueo_(function () { CacheService.getScriptCache().put('mes_v44_' + m, JSON.stringify(datosMesTodos_(m, aj)), 420); }); } catch (e) { }
   });
   ['_Accesos', '_Monitores', '_Festivos', '_Ajustes', '_Codigos', '_Maestro'].forEach(function (n) { try { filasCache_(n); } catch (e) { } });
 }
@@ -901,7 +907,7 @@ function conBloqueo_(fn) {
   try { return fn(); } finally { _bloqueado = false; lock.releaseLock(); }
 }
 function invalidarMes_(mes) {
-  try { CacheService.getScriptCache().removeAll(['resumen', 'mes_' + mes]); } catch (e) { }
+  try { CacheService.getScriptCache().removeAll(['resumen', 'mes_' + mes, 'mes_v44_' + mes]); } catch (e) { }
 }
 
 // ---------------------------------------------------------------- acciones de la API
@@ -928,8 +934,11 @@ var ACCIONES = {
     comprobarMes_(p.mes, aj, false);
     var grupos = p.grupo ? [p.grupo] : u.grupos;
     grupos.forEach(function (g) { comprobarGrupo_(u, g); });
-    if (p.fresco) invalidarMes_(p.mes);
-    var todo = cacheado_('mes_' + p.mes, function () { return datosMesTodos_(p.mes, aj); }, 300);
+    // La lectura y la publicación de caché comparten el bloqueo de los guardados.
+    var todo = conBloqueo_(function () {
+      if (p.fresco) invalidarMes_(p.mes);
+      return cacheado_('mes_v44_' + p.mes, function () { return datosMesTodos_(p.mes, aj); }, 300);
+    });
     var porGrupo = {};
     grupos.forEach(function (g) {
       var k = Object.keys(todo.grupos).filter(function (x) { return norm_(x) === norm_(g); })[0];
@@ -1139,7 +1148,7 @@ var ACCIONES = {
   inicio: function (p) {
     var l = ACCIONES.login(p);
     var mes = p.mes && l.meses.indexOf(p.mes) >= 0 ? p.mes : l.mesActual;
-    l.datos = ACCIONES.mes({ codigo: p.codigo, mes: mes, compacto:p.compacto });
+    l.datos = ACCIONES.mes({ codigo: p.codigo, mes: mes, compacto:p.compacto, fresco:true });
     return l;
   },
 
@@ -1169,13 +1178,14 @@ var ACCIONES = {
 
       // guardar el detalle de días
       var shD = hoja_('_Dias', H_DIAS), fd = filas_(shD), ahora = new Date(), hecho = false;
-      for (var i = 0; i < fd.length; i++) {
+      // La lectura conserva la última fila si existen duplicados históricos.
+      for (var i = fd.length - 1; i >= 0; i--) {
         if (fd[i][0] === p.mes && norm_(fd[i][1]) === norm_(p.grupo) && fd[i][2] === p.key) {
           shD.getRange(i + 2, 4, 1, 3).setValues([[dias.join(','), ahora, u.persona]]); hecho = true; break;
         }
       }
       if (!hecho) shD.appendRow([p.mes, p.grupo, p.key, dias.join(','), ahora, u.persona]);
-      invalidarMes_(p.mes);
+      try { SpreadsheetApp.flush(); } finally { invalidarMes_(p.mes); }
       var resumen = [];
       if (num_(p.ausencias)) resumen.push(num_(p.ausencias) + ' aus.'); if (num_(p.sust)) resumen.push(num_(p.sust) + ' sust.');
       if (num_(p.partidos)) resumen.push(num_(p.partidos) + ' liga'); if (num_(p.km)) resumen.push(num_(p.km) + ' km'); if (num_(p.peajes)) resumen.push(num_(p.peajes) + ' € peajes');
