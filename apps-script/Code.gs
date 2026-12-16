@@ -81,6 +81,16 @@ function fijarConfiguracionPrivada() {
   });
   var props = PropertiesService.getScriptProperties(), anterior = props.getProperty('ID_CONFIGURACION_PRIVADA');
   if (anterior && anterior !== activa.getId()) throw new Error('Ya hay otra configuración fijada. No se modifica automáticamente.');
+  // No cambiar de origen si se perdería la visibilidad de confirmaciones anteriores.
+  var origen = ss_().getSheetByName('_Dias'), destino = activa.getSheetByName('_Dias'), existentes = {};
+  filas_(destino).forEach(function(r){existentes[idDias_(r[0],r[1],r[2])] = r;});
+  var faltan = filas_(origen).filter(function(r){
+    if(!r[0] || !r[2]) return false;
+    var d = existentes[idDias_(r[0],r[1],r[2])];
+    return !d || JSON.stringify(leerDias_(d[3]))!==JSON.stringify(leerDias_(r[3])) ||
+      !Number.isFinite(Date.parse(d[4])) || Date.parse(d[4]) < Date.parse(r[4]);
+  }).length;
+  if(faltan) throw new Error('Hay '+faltan+' confirmaciones en el registro compartido que no coinciden con la configuración privada. No se ha cambiado nada; compara y respalda ambos archivos primero.');
   props.setProperty('ID_CONFIGURACION_PRIVADA',activa.getId());
   _configuracion = activa;
   limpiarCache_(); MESES.forEach(invalidarMes_);
