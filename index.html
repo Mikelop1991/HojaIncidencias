@@ -731,6 +731,7 @@ body.modo-pdf #main .tarjeta,body.modo-pdf .inf-cab,body.modo-pdf .kpi{box-shado
 </style>
 <link rel="stylesheet" href="escuela-v43.css" media="screen">
 <link rel="stylesheet" href="productividad-v46.css">
+<link rel="stylesheet" href="interfaz-v47.css" media="screen">
 </head>
 <body>
 
@@ -795,7 +796,7 @@ body.modo-pdf #main .tarjeta,body.modo-pdf .inf-cab,body.modo-pdf .kpi{box-shado
   </div>
   <div class="menu-label">DATOS Y SINCRONIZACIÓN</div><button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div><p class="ayuda" id="versionServidor"></p><button class="btn sec oculto" id="diagConfirmaciones">Diagnosticar confirmaciones del grupo</button><div id="resultadoConfirmaciones" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v46</p>
+  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v47</p>
 </div></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1153,7 +1154,7 @@ function pintarListaVista() {
   const iconos={todos:'equipo',pendientes:'reloj',hechos:'hecho',incidencias:'aviso'};
   main.innerHTML = `
     ${grupos}
-    ${bloq(d) ? `<div class="aviso">🔒 ${esc(d.mes)} está cerrado: puedes consultar pero no modificar.</div>` : ''}
+    ${bloq(d) ? `<div class="aviso">🔒 ${esc(d.mes)} cerrado · Solo consulta</div>` : ''}
     ${S.user.admin ? `<details class="gestion-mes" data-mes="${esc(d.mes)}" ${abierto?'open':''}>
         <summary><span>${esc(d.mes)} · ${d.cerrado?'Bloqueado':'Abierto'}</span>Gestionar cierre</summary>
         <div class="bloqueo ${d.cerrado?'on':''}">
@@ -1167,7 +1168,7 @@ function pintarListaVista() {
         <div class="avance"><strong>${pct}<small>%</small></strong><progress value="${hechos}" max="${total||1}" aria-label="Monitores confirmados"></progress><span>${hechos} de ${total} confirmados</span></div>
       </div>
       ${enCurso||errores?`<div class="transito">${[enCurso&&enCurso+' en envío',errores&&errores+' con error'].filter(Boolean).join(' · ')}</div>`:''}
-      <div class="tareas46 noprint"><span><b>${tareas46.enhoja}</b> en hoja</span><span><b>${tareas46.pendiente}</b> sin iniciar</span><span><b>${tareas46.error}</b> errores</span><button id="prioridad46" type="button" ${bloq(d)||!(tareas46.enhoja+tareas46.error)?'disabled':''}>Revisar incidencias primero</button></div>
+      <div class="tareas46 noprint"><span><b>${tareas46.enhoja}</b> en hoja</span><span><b>${tareas46.pendiente}</b> sin iniciar</span><span><b>${tareas46.error}</b> errores</span><button id="prioridad46" type="button" ${bloq(d)||!(tareas46.enhoja+tareas46.error)?'disabled':''}>${tareas46.error?'Revisar error de envío':'Revisar datos en hoja'}</button></div>
       <div class="segmentos">${filtros.map(([k,t])=>`<button data-rf="${k}" aria-pressed="${modo===k}">${EscuelaUI.icono(iconos[k])}<b>${porEstado[k].length}</b><span>${t}</span></button>`).join('')}</div>
     </section>
     <div class="buscador-mes"><h2>Monitores <small aria-live="polite">${lista.length} de ${total}</small></h2>
@@ -1187,10 +1188,10 @@ function pintarListaVista() {
           <div class="inc-mini">${[['ausencias','Aus.'],['sust','Sust.'],['km','Km'],['peajes','€'],['partidos','Liga']].filter(([k])=>Number(m.datos?.[k])).map(([k,t])=>`<span data-campo="${k}">${t} ${esc(fmt(m.datos[k]))}</span>`).join('')}${String(m.datos?.obs||'').trim()?'<span>Nota</span>':''}</div>
         </div>
         ${m.estado ? `<span class="estado ${m.estado}">${{guardado:'✓ Hecho',pendiente:'Pendiente',enhoja:'En hoja',enviando:'↑ Enviando',error:'⚠ Error'}[m.estado]}</span>` : ''}
-        ${rapido ? `<button class="rapido" data-ok="${esc(m.key)}" aria-label="Confirmar sin incidencias a ${esc(m.nombre)} ${esc(m.ap1)}" title="Todo OK, sin incidencias">✓</button>` : '<span class="flecha43" aria-hidden="true">›</span>'}
+        ${rapido ? `<button class="rapido" data-ok="${esc(m.key)}" aria-label="Confirmar sin incidencias a ${esc(m.nombre)} ${esc(m.ap1)}" title="Todo OK, sin incidencias">Todo OK</button>` : '<span class="flecha43" aria-hidden="true">›</span>'}
       </div>${rapido ? '</div>' : ''}`; }).join('') || (total?'<div class="vacio">Sin coincidencias. <button id="restablecer">Ver todos</button></div>':'<div class="vacio">No hay monitores en este grupo.</div>')}
     </div>
-    ${rapidos.length && !S._ayudaRapido ? '<p class="meta">Pulsa ✓ o desliza a la derecha para confirmar sin incidencias.</p>' : ''}`;
+    ${rapidos.length && !S._ayudaRapido ? '<p class="meta">Pulsa «Todo OK» o desliza a la derecha para confirmar sin incidencias.</p>' : ''}`;
   if($('#siguiente43'))$('#siguiente43').onclick=()=>abrirFicha(siguiente);
   $('#prioridad46').onclick=()=>{const m=d.monitores.find(x=>x.estado==='error')||d.monitores.find(x=>x.estado==='enhoja');if(m&&!bloq(d))abrirFicha(m);};
   main.querySelectorAll('.grupo').forEach(b => b.onclick = () => { S.grupo = b.dataset.g; store.set('inc_grupo', S.grupo); S.filtro=''; pintar(); });
@@ -1422,7 +1423,7 @@ function pintarFichaVista() {
   if (hab.length) celdas += '<div class="vacio-dia"></div>'.repeat(hab[0].wd);
   hab.forEach(h => {
     const cls = ['dia', (m.fijos.includes(h.wd)||Number(m.km?.[h.wd])>0)?'fijo':'', F.sel.has(h.d)?'on':'', fest[h.d]?'fest':'', esHoyMes&&hoy.getDate()===h.d?'hoy':''].join(' ');
-    celdas += `<button class="${cls}" data-d="${h.d}" aria-label="${h.d} de ${esc(dm.mes)}${fest[h.d]?', '+esc(fest[h.d]):''}" aria-pressed="${F.sel.has(h.d)}" ${bloq(dm)?'disabled':''} title="${esc(fest[h.d]||'')}">${h.d}${fest[h.d]?'<small>fest.</small>':''}</button>`;
+    celdas += `<button class="${cls}" data-d="${h.d}" aria-label="${h.d} de ${esc(dm.mes)}${cls.includes('fijo')&&!fest[h.d]?', habitual':''}${fest[h.d]?', '+esc(fest[h.d]):''}" aria-pressed="${F.sel.has(h.d)}" ${bloq(dm)?'disabled':''} title="${esc(fest[h.d]||'')}">${h.d}${fest[h.d]?'<small>fest.</small>':''}</button>`;
   });
   const conteo = [0,0,0,0,0]; hab.forEach(h => { if (F.sel.has(h.d)) conteo[h.wd]++; });
   const sinMarcar = hab.filter(h => m.fijos.includes(h.wd) && !fest[h.d] && !F.sel.has(h.d)).length;
@@ -1432,6 +1433,7 @@ function pintarFichaVista() {
   cuerpoFicha.classList.toggle('f-sin-viajes', sinViajes);
   const excepcionalAbierto = F.viajesAbiertos || F.sel.size > 0;
   const laborables=EscuelaUI.habituales(m,hab,fest);
+  const pendientes=laborables.filter(d=>!F.sel.has(d)).length;
 
   $('#fCuerpo').innerHTML = `
     <div class="f-contexto"><div class="f-context-main"><small>REVISIÓN DEL MES</small><div class="f-estado">${F.sucio?'Cambios sin guardar':({guardado:'✓ Confirmado',pendiente:'Pendiente de revisión',enhoja:'En hoja · revisar',enviando:'Pendiente de sincronizar',error:'⚠ Revisar envío'}[m.estado]||'Revisión mensual')}</div></div>${sinViajes ? [['ausencias','Ausencias'],['sust','Sustituciones'],['partidos','Liga']].map(([k,t])=>`<div class="f-metric"><small>${t}</small><b data-f-resumen="${k}">${esc(fmt(F.v[k])||'0')}</b></div>`).join('') : `<div class="f-metric"><small>Viajes</small><b data-f-viajes>${F.sel.size}</b></div><div class="f-metric"><small>Km viajes</small><b data-f-km>${fmt(Math.round(conteo.reduce((a,c,i)=>a+c*(m.km?.[i]||0),0)*10)/10)}</b></div>`}</div>
@@ -1439,9 +1441,13 @@ function pintarFichaVista() {
       ${sinViajes ? `<details class="sinviajes" ${excepcionalAbierto?'open':''}><summary><span class="f-excepcional-icon">+</span><span><b data-f-excepcional>Desplazamientos excepcionales${F.sel.size?' · '+F.sel.size+' días':''}</b><small>Sin desplazamientos habituales. Abre el calendario si necesitas registrar alguno.</small></span><span class="f-chevron" aria-hidden="true">⌄</span></summary>` : ''}
       ${sinViajes ? '' : `<div class="f-seccion"><span class="f-num">01</span><h3>Viajes del mes</h3></div>`}
       <p class="ayuda">${sinViajes ? 'Solo si este mes ha hecho algún viaje con desplazamiento.' : propuesta
-        ? (m.estado==='enhoja' ? 'Marcado a partir de lo que ya había en la hoja. Revisa y guarda.' : 'Toca cada día que haya hecho viaje: cada día marcado es un viaje que se paga en km. Los recuadros con borde son sus días habituales.')
-        : 'Cada día marcado es un viaje que se paga en km. Toca un día para marcarlo o desmarcarlo.'}</p>
-      <div class="cal-resumen"><span><b data-cal-marcados>${F.sel.size}</b> viajes marcados</span><span data-cal-pendientes>${hab.filter(h=>(m.fijos.includes(h.wd)||Number(m.km?.[h.wd])>0)&&!fest[h.d]&&!F.sel.has(h.d)).length} habituales sin marcar</span></div><div class="cal">${celdas}</div>
+        ? (m.estado==='enhoja' ? 'Marcado a partir de lo que ya había en la hoja. Revisa y guarda.' : 'Toca cada día que haya hecho viaje: cada día marcado es un viaje que se paga en km. El punto indica un día habitual sin marcar.')
+        : 'Toca un día para marcar o quitar un viaje. Cada viaje se paga en km.'}</p>
+      <div class="cal-resumen" aria-live="polite">
+        <span><b data-cal-marcados>${F.sel.size}</b> <span data-cal-unidad>${F.sel.size===1?'viaje marcado':'viajes marcados'}</span></span>
+        ${laborables.length?`<span data-cal-pendientes>${textoPendientes(pendientes)}</span>`:''}
+      </div>
+      <div class="cal">${celdas}</div>
       ${laborables.length&&!bloq(dm)?`<div class="cal-acciones"><button id="habituales43">${EscuelaUI.icono('calendario')} Añadir habituales</button><button id="deshacer43" disabled>Deshacer</button></div>`:''}
       <div class="conteo">${DIAS_CORTOS.map((x,i)=>`<div><b>${conteo[i]}</b>${x}${m.km && m.km[i] && conteo[i] ? `<small class="ckm">${String(Math.round(conteo[i]*m.km[i]*10)/10).replace('.',',')} km</small>` : ''}</div>`).join('')}</div>
       ${m.km ? `<div class="kmmes">${EscuelaUI.icono("viaje")} Kilómetros del mes <b data-cal-km>${String(Math.round(conteo.reduce((a,c,i)=>a+c*(m.km[i]||0),0)*10)/10).replace('.',',')} km</b><span> · ${DIAS_CORTOS.filter((x,i)=>m.km[i]).map(x=>x).join(', ')} con desplazamiento</span></div>` : ''}
@@ -1530,11 +1536,14 @@ function actualizarCalendarioFicha(cuerpo,F,hab,fest){
   const km=fmt(Math.round(conteo.reduce((a,c,i)=>a+c*(m.km?.[i]||0),0)*10)/10);
   const poner=(sel,v)=>{const e=cuerpo.querySelector(sel);if(e)e.textContent=v;};
   poner('.f-estado','Cambios sin guardar');poner('[data-f-viajes]',F.sel.size);poner('[data-f-km]',km);
-  poner('[data-cal-marcados]',F.sel.size);poner('[data-cal-pendientes]',pendientes+' habituales sin marcar');poner('[data-cal-km]',km+' km');
+  poner('[data-cal-marcados]',F.sel.size);
+  poner('[data-cal-unidad]',F.sel.size===1?'viaje marcado':'viajes marcados');
+  poner('[data-cal-pendientes]',textoPendientes(pendientes));poner('[data-cal-km]',km+' km');
   poner('[data-f-excepcional]','Desplazamientos excepcionales'+(F.sel.size?' · '+F.sel.size+' días':''));
   const e=cuerpo.querySelector('.conteo');if(e)e.innerHTML=DIAS_CORTOS.map((x,i)=>'<div><b>'+conteo[i]+'</b>'+x+(m.km&&m.km[i]&&conteo[i]?'<small class="ckm">'+fmt(Math.round(conteo[i]*m.km[i]*10)/10)+' km</small>':'')+'</div>').join('');
   metricas.registrar('Calendario · actualización parcial',performance.now()-inicio);
 }
+function textoPendientes(n){return n+(n===1?' habitual sin marcar':' habituales sin marcar');}
 function paso(f, et, sub) {
   const dis = bloq(S.datosMes) ? 'disabled' : '';
   return `<div class="campo"><div class="et">${et}${sub?`<small>${sub}</small>`:''}</div>

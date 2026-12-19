@@ -40,7 +40,7 @@ async function run(){
  test('comparativa conserva unidades, signos y ausentes',()=>comp.delta.join(',')==='0,2,-1,0,10,2'&&comp.nuevos.length===1&&comp.ausentes.length===1&&P.comparativa({})===null);
  const ind=P.individual({filas:{D:[['A','Ana',1,1.5,2,0,10,1],['B','Ana',1,0,0,0,0,0]],E:[['A','Ana',2,0,1,1,20,2]]}},['D','E']);
  test('histórico individual conserva decimales y separa zonas',()=>ind.length===2&&ind[0].tot.join(',')==='3,1.5,3,1,30,3');
- test('recursos v46 enlazados y disponibles offline',()=>['js/productividad-v46.js','productividad-v46.css'].every(p=>html.includes(p)&&sw.includes('./'+p)&&read(p).length>0));
+ test('recursos de interfaz enlazados y disponibles offline',()=>['js/productividad-v46.js','productividad-v46.css','interfaz-v47.css'].every(p=>html.includes(p)&&sw.includes('./'+p)&&read(p).length>0));
 
  test('núcleo enlazado y cacheado',()=>html.includes('src="js/core-v38.js"')&&sw.includes('./js/core-v38.js'));
  test('sintaxis de scripts HTML',()=>{for(const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi))if(m[1].trim())new Function(m[1]);return true;});
@@ -83,7 +83,7 @@ async function run(){
  const cal=html.slice(html.indexOf('function actualizarCalendarioFicha('),html.indexOf('function paso('));
  const renderCal=new Function('fmt','hab','sel',`const nodes={},cuerpo={querySelector:k=>nodes[k]||(nodes[k]={})},F={m:{fijos:[0],km:[12.5,0,0,0,0]},sel:new Set(sel)},fest={},DIAS_CORTOS=['L','M','X','J','V'],performance={now:()=>0},metricas={registrar:()=>{}};${cal};actualizarCalendarioFicha(cuerpo,F,hab,fest);return nodes;`);
  const nodes=renderCal(C.fmt,[{d:7,wd:0},{d:14,wd:0},{d:15,wd:1}],[7]);
- test('calendario parcial actualiza km y pendientes',()=>nodes['[data-f-km]'].textContent==='12,5'&&nodes['[data-cal-pendientes]'].textContent==='1 habituales sin marcar'&&nodes['[data-cal-marcados]'].textContent===1);
+ test('calendario parcial actualiza km y pendientes',()=>nodes['[data-f-km]'].textContent==='12,5'&&nodes['[data-cal-pendientes]'].textContent==='1 habitual sin marcar'&&nodes['[data-cal-marcados]'].textContent===1);
  test('calendario no reconstruye observaciones',()=>!nodes['#obs']&&!nodes['#hist']);
  const simulateSW=new Function('source',`return async(mode,immutable=false)=>{const URL=class{constructor(v){this.href=v;this.origin='https://test';this.pathname=immutable?'/app/js/core-v38.js':'/app/';this.search=''}};const listeners={},old={ok:true,tag:'cache'},fresh={ok:true,tag:'red',clone(){return this}},self={registration:{scope:'https://test/app/'},addEventListener:(k,fn)=>listeners[k]=fn},location={origin:'https://test'},caches={open:async()=>({match:async()=>old,put:async()=>{}})};let calls=0,closed=false,waited=false;const fetch=async()=>{calls++;if(mode==='offline')throw Error('offline');if(mode==='503')return {ok:false,status:503};return fresh};eval(source);let result,background;listeners.fetch({request:{url:'https://test/app/',method:'GET',mode:immutable?'same-origin':'navigate'},respondWith:p=>result=p,waitUntil:p=>{if(closed)throw Error('waitUntil tardío');waited=true;background=p;}});closed=true;const response=await result;await background;return {tag:response.tag,calls,waited};}`)(sw);
  const online=await simulateSW('online'),offline=await simulateSW('offline'),unavailable=await simulateSW('503'),asset=await simulateSW('online',true);

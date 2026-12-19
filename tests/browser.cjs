@@ -47,6 +47,8 @@ async function comprobar(browser,base,mobile){
  await page.locator('.mon[data-k="M1"]').waitFor({state:'visible'});
  assert.equal(await page.locator('.tareas46').count(),1);
  assert.equal(await page.locator('#prioridad46').isDisabled(),true);
+ assert.equal(await page.locator("#prioridad46").isVisible(),false);
+ assert.equal(await page.locator(".avance strong").textContent(),"0%");
  const banner=page.locator('#instNo');if(await banner.isVisible())await banner.click();
  assert.equal(await page.locator('.rapido').count(),1);
  assert.equal(await page.locator('.gestion-mes').getAttribute('open'),null);
@@ -62,6 +64,7 @@ async function comprobar(browser,base,mobile){
  await page.locator('#ficha.abierta').waitFor();
  await page.locator('#obs').fill('Observación ficticia');
  await page.locator('.dia[data-d="7"]').click();
+ assert.equal(await page.locator("[data-cal-unidad]").innerText(),"viaje marcado");
  await page.locator('#habituales43').click();
  assert.equal(await page.locator('[data-f-km]').textContent(),'50');
  await page.locator('#deshacer43').click();
@@ -82,6 +85,7 @@ async function comprobar(browser,base,mobile){
  assert.equal(await page.locator('details.sinviajes').getAttribute('open'),null);
  await page.locator('#cerrarFicha').click();
  await page.locator('#tabMis').click();await page.locator('#mKm').waitFor();
+ assert.equal(await page.locator(".mis-panel h2").innerText(),"Responsable ficticio");
  await page.locator('#mKm').fill('25,5');
  descartar=false;const antes=avisos;await page.locator('#tabRes').click();
  assert.equal(avisos,antes+1);assert.equal(await page.locator('#mKm').inputValue(),'25,5');
@@ -114,7 +118,7 @@ async function comprobar(browser,base,mobile){
  assert.equal(await page.locator('html').getAttribute('data-tema'),'oscuro');
  await page.locator('[data-tema="claro"]').click();
  assert.equal(await page.locator('html').getAttribute('data-tema'),'claro');
- assert.match(await page.locator('#menu .meta').textContent(),/v46/);
+ assert.match(await page.locator('#menu .meta').textContent(),/v47/);
  // Nueva sesión de responsable, con mes cerrado y sin acceso a administración.
  await page.evaluate(()=>localStorage.clear());
  await page.addInitScript(()=>{window.__cerrado=true;});

@@ -1,0 +1,45 @@
+/* Vista de trabajo. Las tarjetas de identidad y avance conservan su diseño. */
+.tareas46 button:disabled{display:none}
+.mon .rapido{width:auto;min-width:64px;padding:0 7px;border-radius:12px;font-size:12px;line-height:1.2}
+.mon .rapido:is(:hover,:active){background:var(--verde);color:var(--card)}
+.panel-busqueda:focus-within{outline:2px solid var(--tinta);outline-offset:2px}
+#ficha .dia.fijo:not(.on,.fest)::before{
+ content:"";position:absolute;top:5px;right:5px;width:6px;height:6px;
+ background:currentColor;border-radius:50%
+}
+#ficha .dia.on::before{font-size:13px;top:2px;right:3px}
+#ficha .cal-resumen{font-size:13px;line-height:1.4;color:var(--tinta)}
+#ficha .cal-resumen b{color:inherit}
+#ficha .cal-resumen span:first-child::before{
+ content:"✓";display:inline-grid;place-items:center;width:18px;height:18px;
+ border-radius:5px;background:#bf1036;color:white;margin-right:5px;font-weight:800
+}
+#ficha .cal-resumen [data-cal-pendientes]::before{content:"●";font-size:10px;margin-right:5px}
+@media(max-width:700px){
+ .gestion-mes{margin-bottom:3px}
+ .tareas46{margin:8px 0;gap:5px}
+ .tareas46 span{padding:4px 2px;flex:1;justify-content:center;gap:4px;text-align:center}
+ .tareas46 b{font-size:16px}
+ .tareas46 button{width:100%;min-height:44px}
+ .bandeja{margin-bottom:9px}
+ .segmentos{margin:8px 0}
+ .segmentos button{padding-block:8px}
+ .buscador-mes{gap:5px;margin-bottom:8px}
+ .buscador-mes h2{font-size:17px}
+ .mon[data-k]{min-height:96px;padding:10px;column-gap:9px}
+ .mon .estado{max-width:100%;white-space:normal}
+ body:not(.modo-pdf) .inf-cab{padding:12px;gap:10px}
+ body:not(.modo-pdf) .inf-tit h1{font-size:20px;line-height:1.15}
+ body:not(.modo-pdf) .kpis{gap:8px}
+ body:not(.modo-pdf) .kpi{padding:12px 10px 12px 14px}
+ body:not(.modo-pdf) .kpi .n{font-size:clamp(20px,5.6vw,25px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ .mis-panel .mis-stats{margin-top:10px}
+ .mis-panel .mis-stats>div{padding:9px 12px}
+ #main input,#main textarea,#ficha input,#ficha textarea{scroll-margin-block:110px}
+}
+@media(min-width:380px) and (max-width:700px){
+ .buscador-mes{grid-template-columns:auto minmax(0,1fr);gap:12px}
+ .buscador-mes h2{display:grid;gap:1px}
+ .panel-busqueda{min-width:0}
+ #main #buscar{min-width:0}
+}
