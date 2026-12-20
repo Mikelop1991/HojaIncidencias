@@ -1,0 +1,8 @@
+.pasar48{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px;text-align:center;font-size:13px;font-weight:650;color:var(--gris)}
+.pasar48 button,.volver48,#deshacer48{min-height:44px;border-radius:12px;padding:8px 12px;font-size:14px;font-weight:700}
+.pasar48 button,.volver48{background:var(--card);color:var(--tinta);border:1px solid var(--ui-borde)}
+.pasar48 button:disabled{opacity:.5}
+.volver48{margin-bottom:8px;max-width:100%;overflow-wrap:anywhere}
+#deshacer48{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:90;white-space:nowrap;background:#101b4f;color:white;box-shadow:0 4px 18px #0003;border:1px solid #fff7}
+#deshacer48[hidden],#ficha.abierta~#deshacer48{display:none}
+@media(max-width:380px){.pasar48 button{padding:6px;font-size:13px}.pasar48{font-size:12px}}

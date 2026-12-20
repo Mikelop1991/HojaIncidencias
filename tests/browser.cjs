@@ -17,8 +17,8 @@ async function comprobar(browser,base,mobile){
  await page.addInitScript(()=>{
   const make=(key,nombre,km)=>({key,nombre,ap1:'Ficticio',ap2:'',fijos:km?[0]:[],km:km?[12.5,0,0,0,0]:undefined,dias:[],estado:'pendiente',actualizado:'',por:'',datos:{conteo:[null,null,null,null,null],partidos:null,ausencias:null,sust:null,km:null,peajes:null,obs:''}});
   const month={mes:'Diciembre',anio:2026,mesNum:12,festivos:{},cerrado:false,grupos:{'Zona prueba':[make('M1','Ana',true),make('M2','Luis',false)]}};
-  const user={persona:'Administración ficticia',grupos:['Zona prueba'],admin:true,responsables:['Responsable ficticio'],contactos:[],meses:['Diciembre'],mesActual:'Diciembre',cerrados:[],fechaCierre:{},fechaManual:{},cierreDia:3,version:'2026-12-16.2'};
-  const ase={mes:'Diciembre',ordenMes:'Diciembre',filas:[['20','Persona ficticia A',0,12.5,-4.25,2,100,1.5],['10','Persona ficticia B',0,0,0,0,0,0]],extras:[],totales:[0,12.5,-4.25,2,100,1.5],avisos:[],complementos:[],estados:{'20':{total:1,ok:1},'10':{total:1,ok:0}},anterior:null};
+  const user={persona:'Administración ficticia',grupos:['Zona prueba'],admin:true,responsables:['Responsable ficticio'],contactos:[{persona:'Prueba Ejemplo',grupos:['Zona prueba'],codigo:'PRIVADO'}],meses:['Diciembre'],mesActual:'Diciembre',cerrados:[],fechaCierre:{},fechaManual:{},cierreDia:3,version:'2026-12-16.2'};
+  const ase={mes:'Diciembre',ordenMes:'Diciembre',filas:[['20','Persona ficticia A',0,12.5,-4.25,2,100,1.5],['10','Persona ficticia B',0,0,0,0,0,0]],extras:[],totales:[0,12.5,-4.25,2,100,1.5],avisos:[],complementos:[],estados:{'20':{total:1,ok:1},'10':{total:1,ok:0}},anterior:{mes:'Noviembre',v:{'20':[0,12.5,-4.25,2,0,1.5]}}};
   const clone=v=>JSON.parse(JSON.stringify(v));window.__sent=[];window.__copied='';
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__copied=t}}});
   window.API_MOCK=async b=>{
@@ -26,7 +26,7 @@ async function comprobar(browser,base,mobile){
    switch(b.action){
     case 'inicio':return window.__cerrado?{...clone(user),admin:false,cerrados:['Diciembre'],datos:{...clone(month),cerrado:true}}:{...clone(user),datos:clone(month)};
     case 'mes':return clone(month);
-    case 'misDatos':return {responsable:b.responsable,mes:b.mes,cerrado:false,km:0,partidos:0,sust:0,peajes:0,obs:''};
+    case 'misDatos':return {responsable:b.responsable,cerrado:false,km:0,partidos:0,sust:0,peajes:0,obs:''};
     case 'resumen':return {meses:['Diciembre'],filas:{Diciembre:[['Zona prueba','Ana Ficticio',1,1.5,0,0,12.5,0]]},resp:[],generado:new Date().toISOString()};
     case 'asesoria':await new Promise(ok=>setTimeout(ok,600));return clone(ase);
     case 'historial':return {cambios:[]};
@@ -51,6 +51,27 @@ async function comprobar(browser,base,mobile){
  assert.equal(await page.locator(".avance strong").textContent(),"0%");
  const banner=page.locator('#instNo');if(await banner.isVisible())await banner.click();
  assert.equal(await page.locator('.rapido').count(),1);
+ await page.click('.rapido');
+ await page.click('#deshacer48');
+ assert.equal(await page.locator('.rapido').count(),1);
+ assert.equal(await page.evaluate(()=>window.__sent.some(b=>b.action==='lote')),false);
+ await page.click('.mon[data-k="M1"]');
+ await page.click('[data-paso48="1"]');
+ assert.match(await page.innerText('#fNombre'),/Luis/);
+ await page.click('[data-paso48="-1"]');
+ await page.fill('#obs','Borrador de ficha');
+ await page.click('.dia[data-d="7"]');
+ await page.reload();
+ await page.click('.volver48');
+ assert.equal(await page.inputValue('#obs'),'Borrador de ficha');
+ assert.equal(await page.getAttribute('.dia[data-d="7"]','aria-pressed'),'true');
+ await page.click('#cerrarFicha');
+ await page.click('#tabMis');
+ await page.fill('#mKm','15,5');
+ await page.reload();
+ await page.click('#tabMis');
+ assert.equal(await page.inputValue('#mKm'),'15,5');
+ await page.click('[data-tab="monitores"]');
  assert.equal(await page.locator('.gestion-mes').getAttribute('open'),null);
  await page.locator('.gestion-mes summary').click();await page.locator('#btnBloq').waitFor();
  await page.locator('.gestion-mes summary').click();
@@ -60,6 +81,7 @@ async function comprobar(browser,base,mobile){
  assert.equal(await page.locator('.mon[data-k]').getAttribute('data-k'),'M1');
  await page.locator('#buscar').fill('');await page.locator('.mon[data-k="M2"]').waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await page.fill('#buscar','Ana');
  await page.locator('#siguiente43').click();
  await page.locator('#ficha.abierta').waitFor();
  await page.locator('#obs').fill('Observación ficticia');
@@ -71,7 +93,9 @@ async function comprobar(browser,base,mobile){
  assert.equal(await page.locator('[data-f-km]').textContent(),'12,5');
  assert.equal(await page.locator('#obs').inputValue(),'Observación ficticia');
  await page.locator('input[data-f="ausencias"]').fill('1,5');
- await page.locator('#guardar').click();
+ await page.locator('#guardarSiguiente').click();
+ assert.equal(await page.locator('#ficha.abierta').count(),0);
+ await page.fill('#buscar','');
  await page.waitForFunction(()=>window.__sent.some(b=>b.action==='lote'));
  const saved=await page.evaluate(()=>window.__sent.find(b=>b.action==='lote').items[0].params);
  assert.equal(saved.ausencias,1.5);assert.deepEqual(saved.dias,[7]);assert.equal(saved.obs,'Observación ficticia');
@@ -97,7 +121,10 @@ async function comprobar(browser,base,mobile){
  await page.locator('.serie button').click();
  assert.equal(await page.locator('.serie button').getAttribute('aria-pressed'),'true');
  assert.equal(await page.locator('.evolucion43 select').inputValue(),'km');
+ assert.match(await page.locator('.contacto a').getAttribute('href'),/Zona%20prueba/);
+ assert.doesNotMatch(await page.locator('.contacto a').getAttribute('href'),/PRIVADO/);
  await page.locator('[data-zona43]').click();
+ assert.equal(await page.locator('[data-rf="pendientes"]').getAttribute('aria-pressed'),'true');
  await page.locator('#siguiente43').waitFor();
  await page.locator('#tabRes').click();
  await page.locator('.inf-cab').waitFor();
@@ -106,6 +133,7 @@ async function comprobar(browser,base,mobile){
  await page.locator('[data-p="Diciembre"]').click();
  assert.equal(await page.locator('.cierre46').count(),1);
  await page.locator('#tabAse').click();await page.locator('.sk-view').waitFor({state:'visible'});assert.match(await page.locator('.sk-view').textContent(),/Preparación de asesoría/);await page.locator('#aseCopiar').waitFor();
+ assert.match(await page.locator('#main').textContent(),/Revisar variaciones · 1/);
  await page.locator('[data-ir=".ase-preview-title"]').click();
  await page.locator('#aseBuscar').fill('Persona ficticia A');await page.waitForTimeout(250);
  await page.locator('#aseCopiar').click();
@@ -118,7 +146,11 @@ async function comprobar(browser,base,mobile){
  assert.equal(await page.locator('html').getAttribute('data-tema'),'oscuro');
  await page.locator('[data-tema="claro"]').click();
  assert.equal(await page.locator('html').getAttribute('data-tema'),'claro');
- assert.match(await page.locator('#menu .meta').textContent(),/v47/);
+ assert.match(await page.locator('#menu .meta').textContent(),/v48/);
+ await page.reload();
+ await page.click('.rapido');
+ await page.waitForFunction(()=>window.__sent.some(b=>b.action==='lote'),null,{timeout:12000});
+ await page.locator('.mon[data-k="M2"] .estado.guardado').waitFor();
  // Nueva sesión de responsable, con mes cerrado y sin acceso a administración.
  await page.evaluate(()=>localStorage.clear());
  await page.addInitScript(()=>{window.__cerrado=true;});

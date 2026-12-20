@@ -40,7 +40,7 @@ async function run(){
  test('comparativa conserva unidades, signos y ausentes',()=>comp.delta.join(',')==='0,2,-1,0,10,2'&&comp.nuevos.length===1&&comp.ausentes.length===1&&P.comparativa({})===null);
  const ind=P.individual({filas:{D:[['A','Ana',1,1.5,2,0,10,1],['B','Ana',1,0,0,0,0,0]],E:[['A','Ana',2,0,1,1,20,2]]}},['D','E']);
  test('histórico individual conserva decimales y separa zonas',()=>ind.length===2&&ind[0].tot.join(',')==='3,1.5,3,1,30,3');
- test('recursos de interfaz enlazados y disponibles offline',()=>['js/productividad-v46.js','productividad-v46.css','interfaz-v47.css'].every(p=>html.includes(p)&&sw.includes('./'+p)&&read(p).length>0));
+ test('recursos de interfaz enlazados y disponibles offline',()=>['js/productividad-v46.js','productividad-v46.css','interfaz-v47.css','uso-v48.css','js/uso-v48.js'].every(p=>html.includes(p)&&sw.includes('./'+p)&&read(p).length>0));
 
  test('núcleo enlazado y cacheado',()=>html.includes('src="js/core-v38.js"')&&sw.includes('./js/core-v38.js'));
  test('sintaxis de scripts HTML',()=>{for(const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi))if(m[1].trim())new Function(m[1]);return true;});
