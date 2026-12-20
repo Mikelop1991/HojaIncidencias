@@ -10,11 +10,17 @@ const server=http.createServer((req,res)=>{
 });
 async function comprobar(browser,base,mobile){
  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1366,height:900},isMobile:mobile,hasTouch:mobile,acceptDownloads:true});
- const page=await context.newPage(),errors=[];
- page.on('pageerror',e=>errors.push(e.message));let descartar=true,avisos=0;
- page.on('dialog',d=>{avisos++;return descartar?d.accept():d.dismiss()});
+ const errors=[];
+ let page;
+ async function abrirPagina(){
+   page=await context.newPage();
+   page.on('pageerror',e=>errors.push(e.message));
+ }
+ await abrirPagina();
+ let descartar=true,avisos=0;
+ context.on('dialog',d=>{avisos++;return descartar?d.accept():d.dismiss()});
  await context.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
- await page.addInitScript(()=>{
+ await context.addInitScript(()=>{
   const make=(key,nombre,km)=>({key,nombre,ap1:'Ficticio',ap2:'',fijos:km?[0]:[],km:km?[12.5,0,0,0,0]:undefined,dias:[],estado:'pendiente',actualizado:'',por:'',datos:{conteo:[null,null,null,null,null],partidos:null,ausencias:null,sust:null,km:null,peajes:null,obs:''}});
   const month={mes:'Diciembre',anio:2026,mesNum:12,festivos:{},cerrado:false,grupos:{'Zona prueba':[make('M1','Ana',true),make('M2','Luis',false)]}};
   const user={persona:'Administración ficticia',grupos:['Zona prueba'],admin:true,responsables:['Responsable ficticio'],contactos:[{persona:'Prueba Ejemplo',grupos:['Zona prueba'],codigo:'PRIVADO'}],meses:['Diciembre'],mesActual:'Diciembre',cerrados:[],fechaCierre:{},fechaManual:{},cierreDia:3,version:'2026-12-16.2'};
@@ -68,7 +74,10 @@ async function comprobar(browser,base,mobile){
  await page.click('#cerrarFicha');
  await page.click('#tabMis');
  await page.fill('#mKm','15,5');
- await page.reload();
+ // Comprobar persistencia en una pestaña nueva del mismo dispositivo.
+ await page.close();
+ await abrirPagina();
+ await page.goto(base);
  await page.click('#tabMis');
  assert.equal(await page.inputValue('#mKm'),'15,5');
  await page.click('[data-tab="monitores"]');
@@ -147,7 +156,9 @@ async function comprobar(browser,base,mobile){
  await page.locator('[data-tema="claro"]').click();
  assert.equal(await page.locator('html').getAttribute('data-tema'),'claro');
  assert.match(await page.locator('#menu .meta').textContent(),/v48/);
- await page.reload();
+ await page.close();
+ await abrirPagina();
+ await page.goto(base);
  await page.click('.rapido');
  await page.waitForFunction(()=>window.__sent.some(b=>b.action==='lote'),null,{timeout:12000});
  await page.locator('.mon[data-k="M2"] .estado.guardado').waitFor();
