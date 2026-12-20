@@ -75,6 +75,10 @@ async function comprobar(browser,base,mobile){
  await page.evaluate(()=>window.addEventListener('popstate',()=>{window.__listaActiva=true},{once:true}));
  await page.click('#cerrarFicha');
  await page.waitForFunction(()=>window.__listaActiva);
+ // Aislar el escenario de Mis datos del historial de la ficha anterior.
+ await page.close();
+ await abrirPagina();
+ await page.goto(base);
  await page.click('#tabMis');
  await page.fill('#mKm','15,5');
  await page.locator('#mKm').blur();
