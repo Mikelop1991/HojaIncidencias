@@ -74,15 +74,11 @@ async function comprobar(browser,base,mobile){
  // El cierre de la ficha utiliza history.back(), que es asíncrono.
  await page.evaluate(()=>window.addEventListener('popstate',()=>{window.__listaActiva=true},{once:true}));
  await page.click('#cerrarFicha');
- await page.waitForFunction(()=>window.__listaActiva);
- // Aislar el escenario de Mis datos del historial de la ficha anterior.
- await page.close();
- await abrirPagina();
- await page.goto(base);
+ await page.waitForFunction(()=>window.__listaActiva&&!location.hash);
  await page.click('#tabMis');
  await page.fill('#mKm','15,5');
- await page.locator('#mKm').blur();
- await page.reload({waitUntil:'domcontentloaded'});
+ // Segunda recarga en la misma pestaña, sin perder el dato con el teclado abierto.
+ await page.reload();
  await page.click('#tabMis');
  assert.equal(await page.inputValue('#mKm'),'15,5');
  // Comprobar persistencia en una pestaña nueva del mismo dispositivo.
@@ -96,11 +92,30 @@ async function comprobar(browser,base,mobile){
  await page.locator('.gestion-mes summary').click();await page.locator('#btnBloq').waitFor();
  await page.locator('.gestion-mes summary').click();
  await page.locator('[data-rf="hechos"]').click();await page.locator('#restablecer').click();
+ const cuadro=await page.locator('#buscar').elementHandle();
+ await page.fill('#buscar','Sin coincidencia');
+ assert.equal(await page.locator('#siguiente43').isVisible(),false);
  await page.locator('#buscar').fill('Ficticio Ána');
+ assert.equal(await cuadro.evaluate(el=>el===document.activeElement),true);
+ assert.equal(await page.locator('#siguiente43').isVisible(),true);
  await page.waitForFunction(()=>document.querySelectorAll('.mon[data-k]').length===1);
  assert.equal(await page.locator('.mon[data-k]').getAttribute('data-k'),'M1');
  await page.locator('#buscar').fill('');await page.locator('.mon[data-k="M2"]').waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ // Atrás debe poder cancelarse sin salir de la ficha ni perder lo escrito.
+ await page.click('.mon[data-k="M1"]');
+ await page.fill('#obs','Seguir editando');
+ descartar=false;
+ const previos=avisos;
+ const dialogo=page.waitForEvent('dialog');
+ await page.evaluate(()=>history.back());
+ await dialogo;
+ await page.waitForFunction(()=>location.hash==='#revision-ficha'&&document.querySelector('#ficha.abierta'));
+ assert.equal(avisos,previos+1);
+ assert.equal(await page.inputValue('#obs'),'Seguir editando');
+ descartar=true;
+ await page.evaluate(()=>history.back());
+ await page.waitForFunction(()=>!location.hash&&!document.querySelector('#ficha.abierta'));
  await page.fill('#buscar','Ana');
  await page.locator('#siguiente43').click();
  await page.locator('#ficha.abierta').waitFor();
@@ -166,7 +181,7 @@ async function comprobar(browser,base,mobile){
  assert.equal(await page.locator('html').getAttribute('data-tema'),'oscuro');
  await page.locator('[data-tema="claro"]').click();
  assert.equal(await page.locator('html').getAttribute('data-tema'),'claro');
- assert.match(await page.locator('#menu .meta').textContent(),/v48/);
+ assert.match(await page.locator('#menu .meta').textContent(),/v49/);
  await page.close();
  await abrirPagina();
  await page.goto(base);

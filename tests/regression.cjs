@@ -85,12 +85,40 @@ async function run(){
  const nodes=renderCal(C.fmt,[{d:7,wd:0},{d:14,wd:0},{d:15,wd:1}],[7]);
  test('calendario parcial actualiza km y pendientes',()=>nodes['[data-f-km]'].textContent==='12,5'&&nodes['[data-cal-pendientes]'].textContent==='1 habitual sin marcar'&&nodes['[data-cal-marcados]'].textContent===1);
  test('calendario no reconstruye observaciones',()=>!nodes['#obs']&&!nodes['#hist']);
- const simulateSW=new Function('source',`return async(mode,immutable=false)=>{const URL=class{constructor(v){this.href=v;this.origin='https://test';this.pathname=immutable?'/app/js/core-v38.js':'/app/';this.search=''}};const listeners={},old={ok:true,tag:'cache'},fresh={ok:true,tag:'red',clone(){return this}},self={registration:{scope:'https://test/app/'},addEventListener:(k,fn)=>listeners[k]=fn},location={origin:'https://test'},caches={open:async()=>({match:async()=>old,put:async()=>{}})};let calls=0,closed=false,waited=false;const fetch=async()=>{calls++;if(mode==='offline')throw Error('offline');if(mode==='503')return {ok:false,status:503};return fresh};eval(source);let result,background;listeners.fetch({request:{url:'https://test/app/',method:'GET',mode:immutable?'same-origin':'navigate'},respondWith:p=>result=p,waitUntil:p=>{if(closed)throw Error('waitUntil tardío');waited=true;background=p;}});closed=true;const response=await result;await background;return {tag:response.tag,calls,waited};}`)(sw);
- const online=await simulateSW('online'),offline=await simulateSW('offline'),unavailable=await simulateSW('503'),asset=await simulateSW('online',true);
- test('navegación online prioriza red',()=>online.tag==='red'&&online.waited);
+ // Una navegación con mala cobertura debe devolver la copia instalada
+ // antes de que termine la red, manteniendo viva la actualización.
+ async function simulateSW(mode,immutable=false){
+   const listeners={},old={ok:true,tag:'cache'},fresh={ok:true,tag:'red',clone(){return this}};
+   const self={registration:{scope:'https://test/app/'},addEventListener:(k,fn)=>listeners[k]=fn};
+   const location={origin:'https://test'};
+   let calls=0,closed=false,waited=false,updated=false,release;
+   const pending=new Promise(resolve=>{release=resolve});
+   const caches={open:async()=>({match:async()=>old,put:async()=>{updated=true;}})};
+   const fetch=async()=>{
+     calls++;
+     if(mode==='offline')throw Error('offline');
+     if(mode==='503')return {ok:false,status:503};
+     if(mode==='slow')await pending;
+     return fresh;
+   };
+   const run=new Function('self','location','caches','fetch','setTimeout',sw);
+   run(self,location,caches,fetch,fn=>setTimeout(fn,1));
+   let result,background;
+   const url=self.registration.scope+(immutable?'js/core-v38.js':'');
+   listeners.fetch({request:{url,method:'GET',mode:immutable?'same-origin':'navigate'},
+      respondWith:p=>result=p,waitUntil:p=>{if(closed)throw Error('waitUntil tardío');waited=true;background=p;}});
+   closed=true;
+   const timeout=setTimeout(release,200);
+   const response=await result;
+   clearTimeout(timeout);release();await background;
+   return {tag:response.tag,calls,waited,updated};
+ }
+ const online=await simulateSW('online'),offline=await simulateSW('offline'),unavailable=await simulateSW('503'),asset=await simulateSW('online',true),slow=await simulateSW('slow');
+ test('navegación online prioriza red',()=>online.tag==='red'&&online.waited&&online.updated);
  test('navegación sin red conserva caché',()=>offline.tag==='cache');
  test('HTTP 503 recupera versión local',()=>unavailable.tag==='cache');
  test('núcleo versionado no repite descarga',()=>asset.tag==='cache'&&asset.calls===0);
+ test('conexión lenta muestra caché y completa la actualización',()=>slow.tag==='cache'&&slow.updated&&slow.waited);
 
  test('infraestructura enlazada y cacheada',()=>html.includes('src="js/infra-v40.js"')&&sw.includes('./js/infra-v40.js'));
  const memoria=new Map(),storage=I.crearAlmacen(()=>({getItem:k=>memoria.get(k)||null,setItem:(k,v)=>memoria.set(k,v),removeItem:k=>memoria.delete(k)}));

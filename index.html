@@ -20,6 +20,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Incidencias">
 <title>Incidencias Escuela 26-27</title>
+<link rel="preload" href="escuela-v43.css" as="style" media="screen">
+<link rel="preload" href="js/uso-v48.js" as="script">
 <link rel="preload" href="config.js?v=9" as="script">
 <link rel="preload" href="js/core-v38.js" as="script">
 <link rel="preload" href="js/infra-v40.js" as="script">
@@ -733,6 +735,36 @@ body.modo-pdf #main .tarjeta,body.modo-pdf .inf-cab,body.modo-pdf .kpi{box-shado
 <link rel="stylesheet" href="productividad-v46.css">
 <link rel="stylesheet" href="interfaz-v47.css" media="screen">
 <link rel="stylesheet" href="uso-v48.css" media="screen">
+<style media="screen">
+/* Mostrar apellidos y cifras completas, también en móviles estrechos. */
+#ficha .fcab .t b{white-space:normal;overflow-wrap:anywhere;line-height:1.13}
+#ficha .fcab .t span{overflow-wrap:anywhere}
+#main .mis .et{min-width:0;overflow-wrap:anywhere}
+#main .mis .paso input{padding-inline:3px}
+#main .lista .mon .sub{flex-wrap:wrap;row-gap:5px}
+#main .mon .dk small{font-variant-numeric:tabular-nums}
+#main .volver48{display:flex;align-items:center;gap:8px;color:var(--texto-azul);font-size:13px;text-align:left}
+#main .volver48::before{content:"↩";font-size:18px}
+#main .lote-ok{flex-wrap:wrap;gap:6px}
+@media(max-width:480px){
+  #ficha .fcab .t b{font-size:18px}
+  #main .mis .tarjeta{padding:16px}
+  #main .mis .campo{gap:8px}
+  #main .mis .paso input{width:60px}
+  #main .mis .campo .et{font-size:14px}
+  #main .mis .paso{gap:2px}
+  #main .mis .paso output{min-width:60px}
+  #main .mis .sufijo input{width:clamp(86px,26vw,110px)}
+  .pasar48 span{font-variant-numeric:tabular-nums}
+}
+@media(max-width:355px){
+  #main .mis .tarjeta{padding:13px}
+  #main .mis .paso input,#main .mis .paso output{min-width:48px;width:48px}
+  #main .lote-ok{padding:10px}
+  #main .lote-ok .lote-btn{padding:9px 8px}
+  #ficha .fcab .t b{font-size:17px}
+}
+</style>
 </head>
 <body>
 
@@ -797,7 +829,7 @@ body.modo-pdf #main .tarjeta,body.modo-pdf .inf-cab,body.modo-pdf .kpi{box-shado
   </div>
   <div class="menu-label">DATOS Y SINCRONIZACIÓN</div><button class="btn sec" id="recargar">Actualizar datos</button><button class="btn sec" id="revisarEnvios">Revisar envíos pendientes y rechazados</button><div id="detalleEnvios" hidden></div><p class="ayuda" id="versionServidor"></p><button class="btn sec oculto" id="diagConfirmaciones">Diagnosticar confirmaciones del grupo</button><div id="resultadoConfirmaciones" hidden></div>
   <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
-  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v48</p>
+  <details id="diagRendimiento" class="tarjeta noprint" style="margin-top:12px"><summary>Diagnóstico de rendimiento</summary><p class="ayuda">Mediciones reales de esta sesión, solo en este dispositivo. No incluyen nombres, códigos ni importes.</p><div id="diagTabla"></div><button class="btn sec" id="diagActualizar">Actualizar mediciones</button><button class="btn sec" id="diagLimpiar">Reiniciar mediciones</button></details><button class="btn" id="salir">Cerrar sesión</button><p class="meta">Hoja de Incidencias · Fundación Osasuna · v49</p>
 </div></div>
 
 <button id="deshacer48" hidden></button>
@@ -896,7 +928,7 @@ function aplicarRespuestas(paquete,res){
     }
     invalidarInformes();
   }else if(falloArchivo)falloCola=true;
-  if(repintar&&!S.ficha&&S.tab==='monitores'){const bus=$('#buscar'),foco=bus&&document.activeElement===bus,pos=foco?bus.selectionStart:null;pintar();if(foco&&$('#buscar')){$('#buscar').focus({preventScroll:true});$('#buscar').setSelectionRange(pos,pos);}}
+  if(repintar&&!S.ficha&&S.tab==='monitores')pintar();
   estadoConexion();return completo;
 }
 
@@ -920,19 +952,23 @@ const fotoDe = nombre => 'fotos/' + (/^administraci/i.test(nombre) ? 'mikel-lope
 const slugMon = m => (m.nombre + ' ' + m.ap1).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 S.fotosMon = new Set(store.getJ('inc_fotos_mon') || []);
 S.fotosThumb=new Set(store.getJ('inc_fotos_thumb')||[]);
-function indicesFotos(){
-fetch('fotos/monitores/thumbs/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(m=>{
- if(!m||m.version!==1||!Array.isArray(m.slugs))return;
- const slugs=m.slugs.filter(s=>typeof s==='string'&&/^[a-z0-9-]+$/.test(s));
- const cambio=[...S.fotosThumb].join()!==slugs.join();
- S.fotosThumb=new Set(slugs);store.setJ('inc_fotos_thumb',slugs);
- if(cambio&&S.user&&S.tab==='monitores'&&!S.ficha&&!S.filtro)pintar();
-}).catch(()=>{});
-fetch('fotos/monitores/index.json', { cache:'no-cache' }).then(r => r.ok ? r.json() : []).then(l => {
-  if(!Array.isArray(l))return;
-  const antes = [...S.fotosMon].join(); S.fotosMon = new Set(l); store.setJ('inc_fotos_mon', l);
-  if (antes !== l.join() && S.user && S.tab === 'monitores' && !S.ficha && !S.filtro) pintar();
-}).catch(() => {});
+// Consultar los dos índices a la vez. Si falla uno conservamos su copia local.
+async function indicesFotos(){
+  async function leer(ruta,clave,miniatura){
+    try{
+      const res=await fetch('fotos/monitores/'+ruta,{cache:'no-cache'});
+      if(!res.ok)return;
+      const datos=await res.json();
+      const lista=miniatura?(datos.version===1&&datos.slugs):datos;
+      if(!Array.isArray(lista))return;
+      const slugs=lista.filter(s=>typeof s==='string'&&/^[a-z0-9-]+$/.test(s));
+      if(miniatura)S.fotosThumb=new Set(slugs);
+      else S.fotosMon=new Set(slugs);
+      store.setJ(clave,slugs);
+    }catch{} // Sin conexión se siguen mostrando las iniciales o las fotos guardadas.
+  }
+  await Promise.all([leer('thumbs/index.json','inc_fotos_thumb',true),leer('index.json','inc_fotos_mon',false)]);
+  S.fotosPendientes=null;
 }
 function avatarMon(m, cls) {
   const sl = slugMon(m), anillo = cls ? '' : ' anillo-' + (m.estado || 'pendiente');
@@ -945,7 +981,6 @@ function imgMini(nombre){ return `<img class="mini" src="${fotoDe(nombre)}" alt=
 /* ======================= LOGIN ======================= */
 function mostrarApp() {
   const u = S.user;
-  if(!S.indices){S.indices=true;indicesFotos();}
   if((!u.admin && ['resumen','asesoria'].includes(S.tab))||(!u.responsables.length && S.tab==='mis')){
     S.tab='monitores';
     document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===S.tab));
@@ -973,6 +1008,7 @@ async function entrar(codigo, silencioso) {
   const btn = $('#entrar');
   if(btn.disabled||enviando)return;
   S.user=null;S.datos={};S.mis={};S.resumen=null;S.aseDatos={};S.antiguo=false;S.sinLote=false;falloCola=false;
+  if(!S.indices){S.indices=true;S.fotosPendientes=indicesFotos();}
   btn.disabled = true; $('#loginErr').textContent = '';
   S.codigo = codigo.trim().toUpperCase();
   S.mes = store.get('inc_mes'); S.grupo = store.get('inc_grupo');
@@ -1106,7 +1142,20 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
 
 /* ======================= LISTA DE MONITORES ======================= */
 /** Pinta lo que haya en el móvil y, si hace falta, lo refresca por detrás. */
-function pintar(){const t=performance.now();try{return pintarVista();}finally{metricas.registrar('Vista · '+S.tab,performance.now()-t);}}
+function pintar(){
+  const t=performance.now();
+  // Una lectura en segundo plano puede terminar mientras se está buscando.
+  const activo=document.activeElement;
+  const seleccion=activo?.id==='buscar'?[activo.selectionStart,activo.selectionEnd]:null;
+  try{
+    pintarVista();
+    const nuevo=seleccion&&$('#buscar');
+    if(nuevo){
+      nuevo.focus({preventScroll:true});
+      nuevo.setSelectionRange(...seleccion);
+    }
+  }finally{metricas.registrar('Vista · '+S.tab,performance.now()-t);}
+}
 function esqueletoVista(tipo){
  const info={monitores:['Control mensual','Preparando el listado de monitores'],mis:['Mis datos','Recuperando tus datos del mes'],resumen:['Resumen de temporada','Consultando las estadísticas de Google'],asesoria:['Preparación de asesoría','Calculando importes y comprobando avisos']}[tipo];
  const cards=Array.from({length:tipo==='monitores'?3:4},()=>'<div class="sk-card"><i class="sk-line"></i><i class="sk-value"></i></div>').join('');
@@ -1161,6 +1210,7 @@ function pintarListaVista() {
   const pct=total?Math.min(hechos===total?100:99,Math.round(hechos/total*100)):0;
   const filtros=[['todos','Todos'],['pendientes','Sin confirmar'],['hechos','Confirmados'],['incidencias','Incidencias']];
   const base=porEstado[modo]||d.monitores;
+  const retratos=S.fotosPendientes?new Map():null;
   const borradores=Uso48.claves();
   const conBorrador=m=>borradores.has(Uso48.fichaId(m,d));
   const habilitados=new Set(bloq(d)?[]:base.filter(m=>!conBorrador(m)&&admiteConfirmacionRapida(m)));
@@ -1168,7 +1218,8 @@ function pintarListaVista() {
 
   const abierto=main.querySelector('.gestion-mes[open]')?.dataset.mes===d.mes;
   const aviso = avisoCierre(d) + avisoPendientes(d);
-  let siguiente=!bloq(d)&&lista.find(m=>['pendiente','error','enhoja'].includes(m.estado));
+  const porRevisar=l=>!bloq(d)&&l.find(m=>['pendiente','error','enhoja'].includes(m.estado));
+  let siguiente=porRevisar(lista);
   const tareas46=Productividad46.cierre({grupos:{[d.grupo]:d.monitores}});
   const iconos={todos:'equipo',pendientes:'reloj',hechos:'hecho',incidencias:'aviso'};
   main.innerHTML = `
@@ -1182,7 +1233,8 @@ function pintarListaVista() {
     <section class="bandeja">
       <div class="periodo">
         <div class="zona"><small>${esc(d.mes)} · ${d.anio}</small><h2>${esc(titulo(d.grupo))}</h2>
-          ${siguiente?`<button id="siguiente43">Revisar siguiente ${EscuelaUI.icono('ir')}</button>`:`<p>${bloq(d)?'Solo lectura':total&&hechos===total?'Grupo confirmado':total?'Sin fichas para revisar en esta vista':'Sin monitores'}</p>`}
+          <button id="siguiente43" class="${siguiente?'':'oculto'}">Revisar siguiente ${EscuelaUI.icono('ir')}</button>
+          <p id="sinSiguiente" class="${siguiente?'oculto':''}">${bloq(d)?'Solo lectura':total&&hechos===total?'Grupo confirmado':total?'Sin fichas para revisar en esta vista':'Sin monitores'}</p>
         </div>
         <div class="avance"><strong>${pct}<small>%</small></strong><progress value="${hechos}" max="${total||1}" aria-label="Monitores confirmados"></progress><span>${hechos} de ${total} confirmados</span></div>
       </div>
@@ -1194,11 +1246,12 @@ function pintarListaVista() {
       <div class="panel-busqueda"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input type="search" class="buscar" id="buscar" aria-label="Buscar monitor" placeholder="Nombre o apellido" value="${esc(S.filtro)}"></div>
     </div>
     ${aviso}
-    ${rapidos.length > 1 ? `<button class="lote-ok" id="loteOk"><span><b>${rapidos.length} pendientes</b></span><span class="lote-btn">✓ Todos OK, sin incidencias</span></button>` : ''}
+    <button class="lote-ok ${rapidos.length>1?'':'oculto'}" id="loteOk"><span><b>${rapidos.length} pendientes</b></span><span class="lote-btn">✓ Todos OK, sin incidencias</span></button>
     <div class="lista">${base.map(m => {
-      const rapido = habilitados.has(m);
+      const rapido = habilitados.has(m), foto=avatarMon(m);
+      retratos?.set(m,foto);
       return `${rapido ? `<div class="swipe" data-sw="${esc(m.key)}"><span class="swipe-ok">✓ Todo OK</span>` : ''}<div class="mon" data-estado="${esc(m.estado||'pendiente')}" role="button" tabindex="0" data-k="${esc(m.key)}">
-        <div class="retrato">${avatarMon(m)}</div>
+        <div class="retrato">${foto}</div>
         <div class="info">
           <div class="nom">${esc(m.nombre)} ${esc(m.ap1)} ${esc(m.ap2)}</div>
           <div class="sub">${tieneViajes(m)?DIAS_CORTOS.map((x,i)=> m.km && m.km[i]
@@ -1210,9 +1263,16 @@ function pintarListaVista() {
         ${rapido ? `<button class="rapido" data-ok="${esc(m.key)}" aria-label="Confirmar sin incidencias a ${esc(m.nombre)} ${esc(m.ap1)}" title="Todo OK, sin incidencias">Todo OK</button>` : '<span class="flecha43" aria-hidden="true">›</span>'}
       </div>${rapido ? '</div>' : ''}`; }).join('') || (total?'<div class="vacio">Sin coincidencias. <button id="restablecer">Ver todos</button></div>':'<div class="vacio">No hay monitores en este grupo.</div>')}
     </div>
-    ${rapidos.length && !S._ayudaRapido ? '<p class="meta">Pulsa «Todo OK» o desliza a la derecha para confirmar sin incidencias.</p>' : ''}`;
+    <p id="ayudaRapida" class="meta ${rapidos.length&&!S._ayudaRapido?'':'oculto'}">Pulsa «Todo OK» o desliza a la derecha para confirmar sin incidencias.</p>`;
   Uso48.reanudar(d);
-  if($('#siguiente43'))$('#siguiente43').onclick=()=>abrirFicha(siguiente);
+  const siguienteBtn=$('#siguiente43');
+  siguienteBtn.onclick=()=>{if(siguiente)abrirFicha(siguiente);};
+  const grupoActivo=main.querySelector('.grupo.on');
+  if(grupoActivo)requestAnimationFrame(()=>{
+    if(!grupoActivo.isConnected)return;
+    const c=grupoActivo.parentElement;
+    c.scrollLeft=grupoActivo.getBoundingClientRect().left-c.getBoundingClientRect().left+c.scrollLeft-(c.clientWidth-grupoActivo.offsetWidth)/2;
+  });
   $('#prioridad46').onclick=()=>{const m=d.monitores.find(x=>x.estado==='error')||d.monitores.find(x=>x.estado==='enhoja');if(m&&!bloq(d))abrirFicha(m);};
   main.querySelectorAll('.grupo').forEach(b => b.onclick = () => { S.grupo = b.dataset.g; store.set('inc_grupo', S.grupo); S.filtro=''; pintar(); });
   main.querySelectorAll('.mon').forEach(b => {
@@ -1227,17 +1287,28 @@ function pintarListaVista() {
     if (navigator.vibrate) navigator.vibrate(10);
   });
   const lo = $('#loteOk');
-  if (lo) lo.onclick = () => {
+  lo.onclick = () => {
+    if(rapidos.length<2)return;
     if (!confirm(`Se darán por buenos ${rapidos.length} monitores, sin viajes ni incidencias. Podrás cambiar cualquiera después. ¿Continuar?`)) return;
     confirmarSinIncidencias(rapidos);
   };
   main.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{S.revisionFiltro=b.dataset.rf;pintarLista();main.querySelector('[data-rf="'+S.revisionFiltro+'"]').focus({preventScroll:true});});
   const restablecer=()=>{S.filtro='';S.revisionFiltro='todos';pintarLista();$('#buscar').focus();};
   if($('#restablecer'))$('#restablecer').onclick=restablecer;
-  // Conservar los nodos y el foco durante la búsqueda. Regenerar solo si
-  // aparece o desaparece una acción (confirmación en lote o siguiente).
+  // Conservar las tarjetas y el foco aunque cambien las acciones disponibles.
   const bus=$('#buscar'), panel=main.querySelector('.lista');
   const filas=new Map(base.map((m,i)=>[m,panel.children[i]]));
+  // Actualizar los retratos sin reconstruir el listado ni interrumpir una búsqueda.
+  if(retratos){
+    S.fotosPendientes.then(()=>{
+      if(!panel.isConnected)return;
+      for(const [m,antes] of retratos){
+        const foto=avatarMon(m);
+        if(foto!==antes)filas.get(m).querySelector('.retrato').innerHTML=foto;
+      }
+      retratos.clear();
+    });
+  }
   function mostrar(filtrados){
     if(!base.length)return;
     const seleccion=new Set(filtrados);
@@ -1261,14 +1332,13 @@ function pintarListaVista() {
   bus.oninput=()=>{
     S.filtro=bus.value;
     const visibles=RevisionMensual.preparar(d.monitores,S.filtro,modo).lista;
-    siguiente=!bloq(d)&&visibles.find(m=>['pendiente','error','enhoja'].includes(m.estado));
+    siguiente=porRevisar(visibles);
     rapidos=visibles.filter(m=>habilitados.has(m));
-    if(!!siguiente!==!!$('#siguiente43') || (rapidos.length>1)!==!!lo){
-      const pos=bus.selectionStart;
-      pintarLista();$('#buscar').focus({preventScroll:true});$('#buscar').setSelectionRange(pos,pos);
-      return;
-    }
-    if(lo)lo.querySelector('b').textContent=rapidos.length+' pendientes';
+    siguienteBtn.classList.toggle('oculto',!siguiente);
+    $('#sinSiguiente').classList.toggle('oculto',!!siguiente);
+    lo.classList.toggle('oculto',rapidos.length<2);
+    $('#ayudaRapida').classList.toggle('oculto',!rapidos.length||!!S._ayudaRapido);
+    if(rapidos.length>1)lo.querySelector('b').textContent=rapidos.length+' pendientes';
     mostrar(visibles);
   };
 }
@@ -1451,12 +1521,14 @@ function abrirFicha(m, continuar=false) {
   $('#ficha').inert=false;
   $('#ficha').scrollTop = 0;
   $('#cerrarFicha').focus({preventScroll:true});
-  if(!continuar) try { history.pushState({ficha:1}, ''); } catch(e) {}
+  // El fragmento permite volver al listado con Atrás sin usar pushState,
+  // que puede bloquear WebKit al recargar la misma pestaña dos veces.
+  if(!continuar) location.hash='revision-ficha';
 }
 
 function cerrarFicha(desdeHistorial) {
   if (S.ficha && S.ficha.sucio && !confirm('Tienes cambios sin guardar. ¿Descartarlos y salir?')) {
-    if (desdeHistorial) try { history.pushState({ficha:1}, ''); } catch(e) {}
+    if (desdeHistorial) location.hash='revision-ficha';
     return;
   }
   if(S.ficha?.sucio)Uso48.quitar(Uso48.fichaId(S.ficha.m));
@@ -1469,12 +1541,20 @@ function cerrarFicha(desdeHistorial) {
     (Array.from(document.querySelectorAll('.mon[data-k]')).find(el=>el.dataset.k===clave)||$('#buscar'))?.focus({preventScroll:true});
   }
   $('#ficha').classList.remove('abierta'); $('#ficha').setAttribute('aria-hidden','true');
-  try { if (!desdeHistorial && history.state && history.state.ficha) history.back(); } catch(e) {}
+  if (!desdeHistorial && location.hash==='#revision-ficha') history.back();
 }
 $('#cerrarFicha').onclick = () => cerrarFicha(false);
 $('#fondoFicha').onclick = () => cerrarFicha(false);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.ficha) cerrarFicha(false); });
-window.addEventListener('popstate', () => { if (S.ficha) cerrarFicha(true); });
+// Al recargar se abre el listado, incluso si se estaba editando una ficha.
+function limpiarFragmentoFicha(){
+  if(!S.ficha && location.hash==='#revision-ficha') history.replaceState(null,'',location.pathname+location.search);
+}
+limpiarFragmentoFicha();
+window.addEventListener('popstate', () => {
+  if (S.ficha && location.hash!=='#revision-ficha') cerrarFicha(true);
+  else limpiarFragmentoFicha();
+});
 
 function pintarFicha(){const t=performance.now();try{return pintarFichaVista();}finally{metricas.registrar('Ficha',performance.now()-t);}}
 function pintarFichaVista() {
@@ -1526,9 +1606,9 @@ function pintarFichaVista() {
       ${paso('ausencias','Ausencias','Días que no fue')}
       ${paso('sust','Sustituciones','Veces que cubrió a otro')}
       <div class="campo"><div class="et">Km especiales<small>Formación, liga, partidos…</small></div>
-        <div class="sufijo"><input class="num" inputmode="decimal" data-f="km" value="${esc(fmt(F.v.km))}" placeholder="0" ${bloq(dm)?'disabled':''}>km</div></div>
+        <div class="sufijo"><input class="num" inputmode="decimal" data-f="km" aria-label="Kilómetros especiales" value="${esc(fmt(F.v.km))}" placeholder="0" ${bloq(dm)?'disabled':''}>km</div></div>
       <div class="campo"><div class="et">Peajes</div>
-        <div class="sufijo"><input class="num" inputmode="decimal" data-f="peajes" value="${esc(fmt(F.v.peajes))}" placeholder="0,00" ${bloq(dm)?'disabled':''}>€</div></div>
+        <div class="sufijo"><input class="num" inputmode="decimal" data-f="peajes" aria-label="Peajes en euros" value="${esc(fmt(F.v.peajes))}" placeholder="0,00" ${bloq(dm)?'disabled':''}>€</div></div>
     </div>
 
     <div class="tarjeta f-observaciones">
@@ -1612,7 +1692,7 @@ function textoPendientes(n){return n+(n===1?' habitual sin marcar':' habituales 
 function paso(f, et, sub) {
   const dis = bloq(S.datosMes) ? 'disabled' : '';
   return `<div class="campo"><div class="et">${et}${sub?`<small>${sub}</small>`:''}</div>
-    <div class="paso"><button data-paso="${f}" data-delta="-1" ${dis} aria-label="Restar">−</button>${f==='partidos'?`<output>${S.ficha.v[f]||0}</output>`:`<input class="num" inputmode="decimal" data-f="${f}" aria-label="${et}" value="${esc(fmt(S.ficha.v[f]))}" placeholder="0" ${dis}>`}<button data-paso="${f}" data-delta="1" ${dis} aria-label="Sumar">+</button></div></div>`;
+    <div class="paso"><button data-paso="${f}" data-delta="-1" ${dis} aria-label="Restar ${et}">−</button>${f==='partidos'?`<output>${S.ficha.v[f]||0}</output>`:`<input class="num" inputmode="decimal" data-f="${f}" aria-label="${et}" value="${esc(fmt(S.ficha.v[f]))}" placeholder="0" ${dis}>`}<button data-paso="${f}" data-delta="1" ${dis} aria-label="Sumar ${et}">+</button></div></div>`;
 }
 $('#fCuerpo').addEventListener('input',Uso48.copiarFicha);
 $('#fCuerpo').addEventListener('click',e=>{
@@ -1639,7 +1719,9 @@ function guardarFicha(siguiente) {
   if(falloCola){toast('No se ha podido guardar localmente. No cierres la app.',true);return;}
   F.sucio = false;
   Uso48.quitar(Uso48.fichaId(m));
-  if(prox&&!falloCola){pintarLista();abrirFicha(prox,true);}else{cerrarFicha(false);}
+  // cerrarFicha actualiza el listado cuando vuelve a ser visible.
+  if(prox)abrirFicha(prox,true);
+  else cerrarFicha(false);
   toast(falloCola?'No se ha podido guardar localmente. No cierres la app.':'Pendiente de confirmación del Excel',falloCola);
   enviarCola();
 };
@@ -1722,9 +1804,9 @@ function pintarMisDatos(d) {
       <p class="ayuda">Tus propios kilómetros, partidos y sustituciones del mes.</p>
       <div class="campo"><div class="et">Km totales del mes</div><div class="sufijo"><input class="num" id="mKm" aria-label="Kilómetros totales del mes" inputmode="decimal" value="${fmt(v.km)}" placeholder="0" ${dis}>km</div></div>
       <div class="campo"><div class="et">Partidos de liga<small>Cubiertos sin otro monitor</small></div>
-        <div class="paso"><button data-m="partidos" data-delta="-1" ${dis}>−</button><output id="o-partidos">${v.partidos}</output><button data-m="partidos" data-delta="1" ${dis}>+</button></div></div>
+        <div class="paso"><button data-m="partidos" data-delta="-1" aria-label="Restar partidos de liga" ${dis}>−</button><output id="o-partidos">${v.partidos}</output><button data-m="partidos" data-delta="1" aria-label="Sumar partidos de liga" ${dis}>+</button></div></div>
       <div class="campo"><div class="et">Sustituciones<small>Admite decimales</small></div>
-        <div class="paso"><button data-m="sust" data-delta="-1" ${dis}>−</button><input class="num" id="o-sust" inputmode="decimal" aria-label="Sustituciones" value="${esc(fmt(v.sust))}" placeholder="0" ${dis}><button data-m="sust" data-delta="1" ${dis}>+</button></div></div>
+        <div class="paso"><button data-m="sust" data-delta="-1" aria-label="Restar sustituciones" ${dis}>−</button><input class="num" id="o-sust" inputmode="decimal" aria-label="Sustituciones" value="${esc(fmt(v.sust))}" placeholder="0" ${dis}><button data-m="sust" data-delta="1" aria-label="Sumar sustituciones" ${dis}>+</button></div></div>
       <div class="campo"><div class="et">Peajes</div><div class="sufijo"><input class="num" id="mPeajes" aria-label="Peajes en euros" inputmode="decimal" value="${fmt(v.peajes)}" placeholder="0,00" ${dis}>€</div></div>
     </div>
     <div class="tarjeta">
@@ -1915,11 +1997,27 @@ async function exportarPDF(nomPer) {
     document.documentElement.setAttribute('data-tema', 'claro');
     document.body.classList.add('modo-pdf'); S._anchoPDF = 1060; pintarResumen();
     await new Promise(r => setTimeout(r, 120));
-    await Promise.all([...document.querySelectorAll('#main img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+    // Las imágenes fuera de pantalla también forman parte del informe.
+    const imagenes=Array.from(document.querySelectorAll('#main img'));
+    await Promise.all(imagenes.map(img=>{
+      img.loading='eager';
+      if(img.complete)return;
+      return new Promise(resolve=>{
+        const fin=()=>{
+          clearTimeout(timer);
+          img.removeEventListener('load',fin);
+          img.removeEventListener('error',fin);
+          resolve();
+        };
+        const timer=setTimeout(fin,4000);
+        img.addEventListener('load',fin);
+        img.addEventListener('error',fin);
+      });
+    }));
     const main = $('#main'), base = main.getBoundingClientRect().top + scrollY;
     // posibles puntos de corte: final de cada bloque (no se parte ninguna tarjeta)
     const cortes = [...main.querySelectorAll('.inf-cab,.kpis,.rejilla>.tarjeta')].map(el => { const r = el.getBoundingClientRect(); return r.bottom + scrollY - base; }).sort((a,b)=>a-b);
-    const canvas = await html2canvas(main, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: document.documentElement.clientWidth });
+    const canvas = await html2canvas(main, { imageTimeout:4000, scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: document.documentElement.clientWidth });
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
     const M = 10, anchoMM = 210 - 2*M, altoMM = 297 - 2*M - 6;
@@ -2091,7 +2189,7 @@ function estadoPersona(d, cod, avisosCod) {
 function comparativa46(d){
  const c=Productividad46.comparativa(d);if(!c)return '';
  const conceptos=['397 · Plus transporte','285 · Sábados','265 · Ausencias','219 · Complemento','214 · Kilometraje','606 · Peajes'];
- return Uso48.alertas(d,c)+`<details class="tarjeta noprint comparativa46"><summary>Comparativa con ${esc(c.mes)} · ${c.cambios.length} personas con diferencias</summary><p class="ayuda">Variación por concepto para códigos presentes en la lista actual, incluidos extras con código. Las personas que solo estaban en el mes anterior se cuentan aparte. No se suman euros y kilómetros.</p><div class="delta46">${c.delta.map((v,i)=>`<div><small>${conceptos[i]}</small><b>${v>0?'+':''}${nf(v,2)}${i===4?' km':' €'}</b></div>`).join('')}</div><p class="ayuda">${c.nuevos.length} nuevas personas con importes · ${c.ausentes.length} códigos con importes anteriores que ya no están.</p><div class="tscroll"><table class="tabla"><thead><tr><th>Persona</th>${conceptos.map((x,i)=>'<th>'+x.slice(0,3)+(i===4?' km':' €')+'</th>').join('')}</tr></thead><tbody>${c.cambios.map(x=>`<tr><td>${esc(x.nombre)}</td>${x.dif.map(v=>`<td>${Math.abs(v)<.005?'–':(v>0?'+':'')+nf(v,2)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+ return Uso48.alertas(d,c)+`<details class="tarjeta noprint comparativa46"><summary>Comparativa con ${esc(c.mes)} · ${c.cambios.length} ${c.cambios.length===1?'persona':'personas'} con diferencias</summary><p class="ayuda">Variación por concepto para códigos presentes en la lista actual, incluidos extras con código. Las personas que solo estaban en el mes anterior se cuentan aparte. No se suman euros y kilómetros.</p><div class="delta46">${c.delta.map((v,i)=>`<div><small>${conceptos[i]}</small><b>${v>0?'+':''}${nf(v,2)}${i===4?' km':' €'}</b></div>`).join('')}</div><p class="ayuda">${c.nuevos.length} nuevas personas con importes · ${c.ausentes.length} códigos con importes anteriores que ya no están.</p><div class="tscroll"><table class="tabla"><thead><tr><th>Persona</th>${conceptos.map((x,i)=>'<th>'+x.slice(0,3)+(i===4?' km':' €')+'</th>').join('')}</tr></thead><tbody>${c.cambios.map(x=>`<tr><td>${esc(x.nombre)}</td>${x.dif.map(v=>`<td>${Math.abs(v)<.005?'–':(v>0?'+':'')+nf(v,2)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
 }
 function pintarAsesoria() {
   const main = $('#main'), mes = aseMesPorDefecto(), d = S.aseDatos[mes];
