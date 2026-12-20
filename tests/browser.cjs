@@ -71,9 +71,16 @@ async function comprobar(browser,base,mobile){
  await page.click('.volver48');
  assert.equal(await page.inputValue('#obs'),'Borrador de ficha');
  assert.equal(await page.getAttribute('.dia[data-d="7"]','aria-pressed'),'true');
+ // El cierre de la ficha utiliza history.back(), que es asíncrono.
+ await page.evaluate(()=>window.addEventListener('popstate',()=>{window.__listaActiva=true},{once:true}));
  await page.click('#cerrarFicha');
+ await page.waitForFunction(()=>window.__listaActiva);
  await page.click('#tabMis');
  await page.fill('#mKm','15,5');
+ await page.locator('#mKm').blur();
+ await page.reload({waitUntil:'domcontentloaded'});
+ await page.click('#tabMis');
+ assert.equal(await page.inputValue('#mKm'),'15,5');
  // Comprobar persistencia en una pestaña nueva del mismo dispositivo.
  await page.close();
  await abrirPagina();
