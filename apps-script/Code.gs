@@ -1017,6 +1017,9 @@ function crearMesGestion_(mes, origen, persona) {
     var tpl=ss.getSheetByName(origen), c=columnasMes_(tpl);
     var columnas=c.dias.concat([c.partidos,c.ausencias,c.sust,c.km,c.peajes,c.obs]);
     if (columnas.some(function(n,i){return n!==i+4;}) || tpl.getLastColumn()<15 || tpl.getLastRow()<2) throw new Error('La plantilla no tiene la estructura E–O esperada. No se ha creado ninguna hoja.');
+    var cab=tpl.getRange(1,1,1,15).getValues()[0].map(norm_);
+    var esperadas=['LUNES','MARTES','MIERCOLES','JUEVES','VIERNES','PARTIDOS','AUSENCIAS','SUSTITUCIONES','KILOMETROS','PEAJES','OBSERVACIONES'];
+    if(esperadas.some(function(v,i){return cab[i+4].indexOf(v)<0;})) throw new Error('Las cabeceras de la plantilla no coinciden con el registro esperado. No se ha creado ninguna hoja.');
     // El calendario y los días fijos se calculan para el mes nuevo; las confirmaciones
     // se guardan por mes en _Dias y jamás se copian ni se eliminan.
     if (filas_(hoja_('_Dias')).some(function(r){return norm_(r[0])===norm_(mes);})) throw new Error('Ya existen confirmaciones para '+mes+' sin hoja. Revisa el registro; no se ha creado nada.');
