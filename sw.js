@@ -1,5 +1,5 @@
-// v49 · instalación segura, caché de recursos versionados y actualización offline.
-const CACHE='incidencias-v49';
+// v50 · instalación segura, caché de recursos versionados y actualización offline.
+const CACHE='incidencias-v50';
 const ESENCIALES=['./index.html','./uso-v48.css','./js/uso-v48.js','./interfaz-v47.css','./productividad-v46.css','./js/productividad-v46.js','./escuela-v43.css','./js/escuela-v43.js','./js/revision-v42.js','./config.js','./manifest.webmanifest','./js/core-v38.js','./js/infra-v40.js'];
 const OPCIONALES=['./icon-192.png','./apple-touch-icon.png','./logos/fo-blanco.png','./logos/fo-color.png','./logos/escudo-color.png','./logos/escudo-blanco.png'];
 // Conservar recursos ya descargados sin volver a pedirlos al instalar.

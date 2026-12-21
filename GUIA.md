@@ -12,7 +12,7 @@
 - La app escribe **solo en las columnas E–O** (viajes L–V, liga, ausencias, sustituciones, km, peajes, observaciones) de la fila de cada monitor, y en las columnas C–G de `Responsables`. El resto de la plantilla no se toca.
 - Si alguien rellena el Excel a mano, la app lee lo que haya en la hoja; lo de la hoja manda.
 - La lista de monitores sale de **la hoja de cada mes**: si añades o quitas a alguien en el Excel, la app lo refleja.
-- En la app solo salen los meses que ya tienen hoja + el mes en curso. Cuando alguien guarda en un mes que aún no existe, la hoja se crea **duplicando la del mes anterior** (mismo formato y monitores, columnas de datos vacías). También puedes crearla tú: menú **App incidencias → Crear hoja del mes siguiente** (en la hoja privada).
+- En la app solo salen los meses que ya tienen hoja + el mes en curso. Cuando alguien guarda en un mes que aún no existe, la hoja se crea **duplicando la del mes anterior** (mismo formato y monitores, columnas de datos vacías). También puedes crearla tú: en la app (administración), **Ajustes → Crear siguiente mes**, o desde el menú **App incidencias → Crear hoja del mes siguiente** en la hoja privada. Consulta [Gestión mensual v50](docs/MESES-v50.md).
 
 ## Cambio a la hoja privada (una vez)
 

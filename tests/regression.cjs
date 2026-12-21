@@ -180,6 +180,7 @@ async function run(){
  test('backend real conserva orden, fila cero y totales',()=>backend.resultado.filas.map(f=>f[0]).join()==='200,300,100'&&backend.resultado.filas[1].slice(2).every(x=>x===0)&&JSON.stringify(backend.resultado.totales)===JSON.stringify([0,60,-25,32.5,88,5.5]));
  test('backend real utiliza una lectura mensual',()=>backend.lecturasMes===1);
  test('exportación D8 del backend conserva fila vacía',()=>I.exportarAsesoria(backend.resultado,'d8',C.celdaCopia).split('\n')[1]==='\t\t\t\t\t');
+ test('creación mensual: permisos, histórico, rollback, calendario y duplicados',()=>require('./meses.cjs')(gs));
  const persistencia=require('./confirmaciones.cjs')(gs);
  for(const [nombre,ok] of Object.entries(persistencia))test('confirmaciones persistentes · '+nombre,()=>ok);
  const R=require('../js/revision-v42.js');

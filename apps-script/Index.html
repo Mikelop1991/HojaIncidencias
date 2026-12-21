@@ -531,7 +531,7 @@ b.verde{color:var(--verde)}
     <button data-tema="auto">🌓 Automático</button><button data-tema="claro">☀️ Día</button><button data-tema="oscuro">🌙 Noche</button>
   </div>
   <button class="btn sec" id="recargar">Actualizar datos</button>
-  <button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
+  <button class="btn sec oculto" id="crearMes">+ Crear siguiente mes</button><button class="btn sec oculto" id="instalar">Instalar en el móvil</button>
   <button class="btn" id="salir">Cerrar sesión</button>
 </div></div>
 
@@ -553,7 +553,7 @@ const API_URL = window.API_URL || '';
 
 const DIAS_CORTOS = ['L','M','X','J','V'];
 const tieneViajes = m => !!(m.km && m.km.some(x => x > 0)) || (m.fijos||[]).length > 0;
-const VERSION_REQUERIDA = '2026-11-25';   // versión de Code.gs que necesita esta app
+const VERSION_REQUERIDA = '2026-12-21.1';   // versión de Code.gs que necesita esta app
 const DIAS_LARGOS = ['Lunes','Martes','Miércoles','Jueves','Viernes'];
 const MESES_NUM = {Octubre:10,Noviembre:11,Diciembre:12,Enero:1,Febrero:2,Marzo:3,Abril:4,Mayo:5,Junio:6};
 
@@ -1702,9 +1702,35 @@ $('#instNo').onclick = () => { $('#instalarBanner').classList.add('oculto'); doc
 setTimeout(mostrarBannerInstalar, 1200);
 $('#btnMenu').onclick = () => {
   $('#menuInfo').innerHTML = `Conectado como <b>${esc(S.user.persona)}</b>${S.user.admin?' (administración)':''}.<br>Grupos: ${S.user.grupos.map(g=>esc(titulo(g))).join(', ')}`;
+  $('#crearMes').classList.toggle('oculto', !S.user.admin);
   $('#instalar').classList.toggle('oculto', esStandalone());
   pintarTemas();
   $('#menu').classList.remove('oculto');
+};
+$('#crearMes').onclick = async () => {
+  if(!S.user || !S.user.admin) return;
+  if(S.ficha || S.cola.length || enviando) {toast('Termina y sincroniza los cambios antes de crear el mes.',true);return;}
+  const b=$('#crearMes'), codigo=S.codigo, llamada=api;
+  b.disabled=true;
+  let confirmado=false;
+  try {
+    const plan=await llamada('planMes');
+    if(S.codigo!==codigo || !S.user?.admin || $('#menu').classList.contains('oculto'))return;
+    if(!plan.mes){toast('Ya están creados todos los meses de la temporada.');return;}
+    if(!confirm('Crear '+plan.mes+' '+plan.anio+' copiando los monitores y el formato de '+plan.origen+' sin arrastrar incidencias ni confirmaciones? Los meses anteriores no se modificarán.'))return;
+    confirmado=true;
+    const r=await llamada('crearMes',{mes:plan.mes,origen:plan.origen});
+    if(S.codigo!==codigo || !S.user?.admin)return;
+    S.user.meses=r.meses;
+    delete S.datos[r.mes]; S.resumen=null; S.aseDatos={}; 
+    S.mes=r.mes; S.aseMes=r.mes; S.periodo=r.mes; S.filtro='';
+    store.set('inc_mes',r.mes); guardarCache();
+    $('#menu').classList.add('oculto');
+    pintarMeses(); cargar(true);
+    toast(r.creado?'Mes '+r.mes+' creado en Google Sheets ✓':'El mes '+r.mes+' ya existía; no se ha modificado.');
+  } catch(e) {
+    toast(/Acci[oó]n desconocida/.test(e.message)?'Actualiza Code.gs y la implementación de Apps Script para crear meses.':(confirmado && e.red?'No se pudo confirmar la creación. Comprueba el Excel antes de reintentar.':e.message),true);
+  } finally {b.disabled=false;}
 };
 function pintarTemas(){ const t = store.get('inc_tema') || 'auto'; document.querySelectorAll('.temas button').forEach(b => b.classList.toggle('on', b.dataset.tema === t)); }
 document.querySelectorAll('.temas button').forEach(b => b.onclick = () => {

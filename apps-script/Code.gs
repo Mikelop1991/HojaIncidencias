@@ -26,7 +26,7 @@
  * ================================================================ */
 var URL_HOJA_REGISTRO = '';   // basta pegarla UNA vez: queda guardada aunque luego actualices el código
 
-var VERSION_SERVIDOR = '2026-12-16.2';
+var VERSION_SERVIDOR = '2026-12-21.1';
 
 var MESES = ['Octubre', 'Noviembre', 'Diciembre', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio'];
 var MES_NUM = { Octubre: 10, Noviembre: 11, Diciembre: 12, Enero: 1, Febrero: 2, Marzo: 3, Abril: 4, Mayo: 5, Junio: 6 };
@@ -995,9 +995,79 @@ function invalidarMes_(mes) {
   try { CacheService.getScriptCache().removeAll(['resumen', 'mes_' + mes, 'mes_v44_' + mes, 'mes_v45_' + mes]); } catch (e) { }
 }
 
+/** Vista previa autoritativa del siguiente mes: nunca salta un hueco. */
+function siguienteMesGestion_() {
+  var ss = ss_(), existentes = MESES.filter(function(m){return !!ss.getSheetByName(m);});
+  var i = MESES.findIndex(function(m){return existentes.indexOf(m)<0;});
+  if (i < 0) return {mes:null, origen:null, existentes:existentes};
+  var mes = MESES[i], origen = i > 0 ? MESES[i-1] : null;
+  if (!origen) throw new Error('Falta la plantilla inicial de Octubre. Revisa el registro antes de crear meses.');
+  return {mes:mes, origen:origen, anio:anioDeMes_(mes, ajustes_()), existentes:existentes};
+}
+
+/** Crea SOLO el mes confirmado, bajo el mismo bloqueo que los guardados.
+ * No modifica ni borra ninguna hoja previa. Publica el nombre definitivo al final. */
+function crearMesGestion_(mes, origen, persona) {
+  return conBloqueo_(function(){
+    if (MESES.indexOf(mes)<0) throw new Error('Mes no válido.');
+    var ss=ss_();
+    if (ss.getSheetByName(mes)) return {mes:mes, creado:false, meses:mesesDisponibles_()};
+    var plan=siguienteMesGestion_();
+    if (plan.mes!==mes || plan.origen!==origen) throw new Error('La planificación ha cambiado. Vuelve a consultar el siguiente mes.');
+    var tpl=ss.getSheetByName(origen), c=columnasMes_(tpl);
+    var columnas=c.dias.concat([c.partidos,c.ausencias,c.sust,c.km,c.peajes,c.obs]);
+    if (columnas.some(function(n,i){return n!==i+4;}) || tpl.getLastColumn()<15 || tpl.getLastRow()<2) throw new Error('La plantilla no tiene la estructura E–O esperada. No se ha creado ninguna hoja.');
+    // El calendario y los días fijos se calculan para el mes nuevo; las confirmaciones
+    // se guardan por mes en _Dias y jamás se copian ni se eliminan.
+    if (filas_(hoja_('_Dias')).some(function(r){return norm_(r[0])===norm_(mes);})) throw new Error('Ya existen confirmaciones para '+mes+' sin hoja. Revisa el registro; no se ha creado nada.');
+    var n=tpl.getLastRow()-1, datos=tpl.getRange(2,1,n,15).getValues();
+    var formulas=tpl.getRange(2,5,n,11).getFormulas();
+    var rangos=[];
+    // E–O son entradas de incidencias. No borrar fórmulas de totales ni copiar una
+    // fórmula de incidencias de un monitor sin revisar su intención.
+    datos.forEach(function(r,i){
+      var monitor=!!(r[c.grupo]&&r[c.nombre]);
+      if(monitor && formulas[i].some(Boolean)) throw new Error('Hay fórmulas en las entradas de un monitor (fila '+(i+2)+'). Revisa la plantilla antes de crear el mes.');
+      var inicio=-1;
+      for(var j=0;j<=11;j++){
+        var borrar=j<11&&!formulas[i][j];
+        if(borrar&&inicio<0) inicio=j;
+        if(!borrar&&inicio>=0){rangos.push(String.fromCharCode(69+inicio)+(i+2)+':'+String.fromCharCode(68+j)+(i+2));inicio=-1;}
+      }
+    });
+    if(!datos.some(function(r){return r[c.grupo]&&r[c.nombre];})) throw new Error('La plantilla no contiene monitores.');
+    var copia=null;
+    try {
+      copia=tpl.copyTo(ss);
+      if(rangos.length) copia.getRangeList(rangos).clearContent();
+      SpreadsheetApp.flush();
+      if(ss.getSheetByName(mes)) throw new Error('El mes se ha creado en otra operación. Vuelve a consultar.');
+      copia.setName(mes);
+      SpreadsheetApp.flush();
+    } catch(e) {
+      // Si falla, solo se elimina la copia de esta operación, nunca el original.
+      if(copia) try {ss.deleteSheet(copia);} catch(limpieza) {throw new Error('La creación falló y quedó una copia sin terminar; revisa las pestañas antes de reintentar.');}
+      throw e;
+    }
+    invalidarMes_(mes);
+    log_(persona,'Crear hoja',mes+' (copia de '+origen+')');
+    return {mes:mes,creado:true,meses:mesesDisponibles_()};
+  });
+}
+
 // ---------------------------------------------------------------- acciones de la API
 
 var ACCIONES = {
+
+  planMes: function(p) {
+    if (!usuario_(p.codigo).admin) throw new Error('Solo administración puede gestionar meses.');
+    return conBloqueo_(siguienteMesGestion_);
+  },
+  crearMes: function(p) {
+    var u=usuario_(p.codigo);
+    if (!u.admin) throw new Error('Solo administración puede crear meses.');
+    return crearMesGestion_(p.mes,p.origen,u.persona);
+  },
 
   login: function (p) {
     var u = usuario_(p.codigo), aj = ajustes_();
@@ -1366,11 +1436,10 @@ function menuDespertador_() { SpreadsheetApp.getUi().alert(activarDespertador())
 function menuAsesoria_() { SpreadsheetApp.getUi().alert(cargarDatosAsesoria()); }
 function menuFestivos_() { SpreadsheetApp.getUi().alert(cargarFestivosCalendario()); }
 function menuMesSiguiente_() {
-  var ss = ss_(), ultimo = -1;
-  MESES.forEach(function (m, i) { if (ss.getSheetByName(m)) ultimo = i; });
-  if (ultimo >= MESES.length - 1) return SpreadsheetApp.getUi().alert('Ya están creados todos los meses.');
-  var mes = MESES[ultimo + 1];
-  hojaMes_(mes, true);
-  SpreadsheetApp.getUi().alert('Creada la hoja "' + mes + '" copiando la anterior (sin datos).');
+  var ui=SpreadsheetApp.getUi(), plan=conBloqueo_(siguienteMesGestion_);
+  if(!plan.mes) return ui.alert('Ya están creados todos los meses.');
+  if(ui.alert('Crear '+plan.mes+' '+plan.anio+' a partir de '+plan.origen+' sin incidencias anteriores?',ui.ButtonSet.YES_NO)!==ui.Button.YES) return;
+  var r=crearMesGestion_(plan.mes,plan.origen,'Administración (hoja)');
+  ui.alert(r.creado?'Creada la hoja "'+plan.mes+'".':'La hoja ya existía; no se ha modificado.');
 }
 function menuConfigurar_() { SpreadsheetApp.getUi().alert(configurarInicial()); }
