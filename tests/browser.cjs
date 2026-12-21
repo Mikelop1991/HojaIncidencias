@@ -23,7 +23,7 @@ async function comprobar(browser,base,mobile){
  await context.addInitScript(()=>{
   const make=(key,nombre,km)=>({key,nombre,ap1:'Ficticio',ap2:'',fijos:km?[0]:[],km:km?[12.5,0,0,0,0]:undefined,dias:[],estado:'pendiente',actualizado:'',por:'',datos:{conteo:[null,null,null,null,null],partidos:null,ausencias:null,sust:null,km:null,peajes:null,obs:''}});
   const month={mes:'Diciembre',anio:2026,mesNum:12,festivos:{},cerrado:false,grupos:{'Zona prueba':[make('M1','Ana',true),make('M2','Luis',false)]}};
-  const user={persona:'Administración ficticia',grupos:['Zona prueba'],admin:true,responsables:['Responsable ficticio'],contactos:[{persona:'Prueba Ejemplo',grupos:['Zona prueba'],codigo:'PRIVADO'}],meses:['Diciembre'],mesActual:'Diciembre',cerrados:[],fechaCierre:{},fechaManual:{},cierreDia:3,version:'2026-12-16.2'};
+  const user={persona:'Administración ficticia',grupos:['Zona prueba'],admin:true,responsables:['Responsable ficticio'],contactos:[{persona:'Prueba Ejemplo',grupos:['Zona prueba'],codigo:'PRIVADO'}],meses:['Diciembre'],mesActual:'Diciembre',cerrados:[],fechaCierre:{},fechaManual:{},cierreDia:3,version:'2026-12-21.1'};
   const ase={mes:'Diciembre',ordenMes:'Diciembre',filas:[['20','Persona ficticia A',0,12.5,-4.25,2,100,1.5],['10','Persona ficticia B',0,0,0,0,0,0]],extras:[],totales:[0,12.5,-4.25,2,100,1.5],avisos:[],complementos:[],estados:{'20':{total:1,ok:1},'10':{total:1,ok:0}},anterior:{mes:'Noviembre',v:{'20':[0,12.5,-4.25,2,0,1.5]}}};
   const clone=v=>JSON.parse(JSON.stringify(v));window.__sent=[];window.__copied='';
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__copied=t}}});
@@ -32,6 +32,7 @@ async function comprobar(browser,base,mobile){
    switch(b.action){
     case 'inicio':return window.__cerrado?{...clone(user),admin:false,cerrados:['Diciembre'],datos:{...clone(month),cerrado:true}}:{...clone(user),datos:clone(month)};
     case 'mes':return clone(month);
+    case 'planMes':return {mes:'Enero',origen:'Diciembre',anio:2027,existentes:['Diciembre']};
     case 'misDatos':return {responsable:b.responsable,cerrado:false,km:0,partidos:0,sust:0,peajes:0,obs:''};
     case 'resumen':return {meses:['Diciembre'],filas:{Diciembre:[['Zona prueba','Ana Ficticio',1,1.5,0,0,12.5,0]]},resp:[],generado:new Date().toISOString()};
     case 'asesoria':await new Promise(ok=>setTimeout(ok,600));return clone(ase);
@@ -181,7 +182,12 @@ async function comprobar(browser,base,mobile){
  assert.equal(await page.locator('html').getAttribute('data-tema'),'oscuro');
  await page.locator('[data-tema="claro"]').click();
  assert.equal(await page.locator('html').getAttribute('data-tema'),'claro');
- assert.match(await page.locator('#menu .meta').textContent(),/v49/);
+ assert.match(await page.locator('#menu .meta').textContent(),/v50/);
+ descartar=false;
+ await page.locator('#crearMes').click();
+ await page.waitForFunction(()=>window.__sent.some(b=>b.action==='planMes')&&!document.querySelector('#crearMes').disabled);
+ assert.equal(await page.evaluate(()=>window.__sent.some(b=>b.action==='crearMes')),false);
+ descartar=true;
  await page.close();
  await abrirPagina();
  await page.goto(base);
@@ -194,6 +200,9 @@ async function comprobar(browser,base,mobile){
  await page.goto(base+'?c=RESP');
  await page.locator('.mon[data-k="M2"]').waitFor();
  assert.equal(await page.locator('.gestion-mes,.rapido,#tabRes:visible,#tabAse:visible').count(),0);
+ await page.locator('#btnMenu').click();
+ assert.equal(await page.locator('#crearMes').isVisible(),false);
+ await page.locator('#cerrarMenu').click();
  await page.locator('.mon[data-k="M2"]').click();
  await page.locator('#ficha.abierta').waitFor();
  assert.equal(await page.locator('#guardar').isVisible(),false);
